@@ -199,3 +199,8 @@ body.focus .pgfoot .btn.small{opacity:.55}
 
 .recs{display:flex;flex-wrap:wrap;gap:6px}.rchip{background:var(--n2)!important;color:var(--ink)!important}.rchip.on{border-color:var(--gold)!important;color:var(--gold)!important}
 .row.lib{display:flex;align-items:center;gap:8px}.row.lib .btn.small{padding:6px 10px;font-size:13px;flex:none}.row.lib .grow{min-width:0}
+.kbar{height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
+.kbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:8px}
+.row.kdone{border-color:var(--gold2)}
+a.row{text-decoration:none;color:inherit}
+.ch-add input{flex:2;min-width:0;width:auto;box-sizing:border-box}
