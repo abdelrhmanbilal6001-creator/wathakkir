@@ -1431,22 +1431,25 @@ setMode("login");
 /* ---------- Pull to refresh ---------- */
 (function () {
   const v = document.getElementById("view"); if (!v) return;
-  const ind = document.createElement("div"); ind.id = "ptr"; ind.textContent = "اسحب للتحديث"; document.body.appendChild(ind);
+  const ind = document.createElement("div"); ind.id = "ptr";
+  ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="#0a1a36" stroke-width="2.4" stroke-linecap="round" d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></svg>';
+  document.body.appendChild(ind);
+  const svg = ind.firstChild;
   let y0 = null, dy = 0, busy = false;
   const ok = (t) => !v.classList.contains("rd") && v.scrollTop <= 0 && !t.closest("select,input,textarea,.tbody,.themes,#sheet,.sheet");
+  const reset = () => { ind.classList.remove("on", "spin"); ind.style.transform = ""; svg.style.transform = ""; };
   v.addEventListener("touchstart", (e) => { y0 = !busy && e.touches.length === 1 && ok(e.target) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   v.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
     dy = e.touches[0].clientY - y0;
-    if (dy <= 0 || v.scrollTop > 0) { ind.style.transform = ""; ind.classList.remove("on"); return; }
-    const p = Math.min(dy * 0.5, 90);
-    ind.classList.add("on"); ind.style.transform = `translate(-50%, ${p - 50}px)`;
-    ind.textContent = dy > 140 ? "اترك للتحديث" : "اسحب للتحديث";
+    if (dy <= 8 || v.scrollTop > 0) { reset(); return; }
+    const p = Math.min(dy * 0.6, 110);
+    ind.classList.add("on"); ind.style.transform = `translate(-50%, ${p - 30}px)`; svg.style.transform = `rotate(${dy * 2.5}deg)`;
   }, { passive: true });
   v.addEventListener("touchend", () => {
-    if (y0 === null) return; const go = dy > 140; y0 = null;
-    if (!go) { ind.classList.remove("on"); ind.style.transform = ""; return; }
-    busy = true; ind.textContent = "جاري التحديث…"; ind.style.transform = "translate(-50%, 30px)";
+    if (y0 === null) return; const go = dy > 110; y0 = null;
+    if (!go) { reset(); return; }
+    busy = true; ind.classList.add("spin"); ind.style.transform = "translate(-50%, 70px)";
     (async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); })();
   }, { passive: true });
 })();
