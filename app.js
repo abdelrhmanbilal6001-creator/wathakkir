@@ -1033,7 +1033,7 @@ async function libraryView() {
     const y = view.scrollTop; await libraryView(); view.scrollTop = y;
   }));
 }
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {})); }
 
 /* ---------- المرحلة الرابعة: الختمة المشتركة ---------- */
 const JUZ_P = [1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
@@ -1427,3 +1427,44 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 setMode("login");
+
+/* ---------- Pull to refresh ---------- */
+(function () {
+  const v = document.getElementById("view"); if (!v) return;
+  const ind = document.createElement("div"); ind.id = "ptr"; ind.textContent = "اسحب للتحديث"; document.body.appendChild(ind);
+  let y0 = null, dy = 0, busy = false;
+  const ok = (t) => !v.classList.contains("rd") && v.scrollTop <= 0 && !t.closest("select,input,textarea,.tbody,.themes,#sheet,.sheet");
+  v.addEventListener("touchstart", (e) => { y0 = !busy && e.touches.length === 1 && ok(e.target) ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  v.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || v.scrollTop > 0) { ind.style.transform = ""; ind.classList.remove("on"); return; }
+    const p = Math.min(dy * 0.5, 90);
+    ind.classList.add("on"); ind.style.transform = `translate(-50%, ${p - 50}px)`;
+    ind.textContent = dy > 140 ? "اترك للتحديث" : "اسحب للتحديث";
+  }, { passive: true });
+  v.addEventListener("touchend", () => {
+    if (y0 === null) return; const go = dy > 140; y0 = null;
+    if (!go) { ind.classList.remove("on"); ind.style.transform = ""; return; }
+    busy = true; ind.textContent = "جاري التحديث…"; ind.style.transform = "translate(-50%, 30px)";
+    (async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); })();
+  }, { passive: true });
+})();
+
+/* ---------- Update check ---------- */
+(function () {
+  let base = null, shown = false;
+  async function tag() { try { const r = await fetch("app.js", { method: "HEAD", cache: "no-store" }); return r.headers.get("etag") || r.headers.get("last-modified") || r.headers.get("content-length"); } catch { return null; } }
+  async function check() {
+    if (shown) return; const t = await tag(); if (!t) return;
+    if (base === null) { base = t; return; }
+    if (t !== base) {
+      shown = true; const b = document.createElement("div"); b.className = "abar upd";
+      b.innerHTML = '<span>يتوفر تحديث جديد للتطبيق</span><button type="button">تحديث</button>';
+      b.querySelector("button").onclick = async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch {} location.reload(); };
+      document.body.appendChild(b);
+    }
+  }
+  setTimeout(check, 3000); setInterval(check, 300000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+})();
