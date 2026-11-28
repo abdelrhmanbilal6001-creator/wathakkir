@@ -128,3 +128,5 @@ html,body{height:100%;overflow:hidden}
 .auth{height:100dvh;overflow-y:auto;box-sizing:border-box}
 #app .view{scrollbar-width:thin;scrollbar-color:#c9a95a #0b1f3f}
 .view::-webkit-scrollbar{width:6px}.view::-webkit-scrollbar-thumb{background:#c9a95a;border-radius:3px}.view::-webkit-scrollbar-track{background:#0b1f3f}
+
+.snav{display:flex;gap:10px;justify-content:space-between;margin:14px 0}.snav a{flex:1;text-align:center;text-decoration:none;padding:12px 8px;line-height:1.5}
