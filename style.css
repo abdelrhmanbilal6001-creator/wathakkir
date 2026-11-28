@@ -228,3 +228,4 @@ body.day .sheet-in{background:#fffaf0}body.day .sheet-in .tq{color:#1d2433}
 body.day .hero,body.day .tile{--ink:#eef2fa;--gold:#e6c97a;--gold2:#c9a95a;--mut:#9fb0cf;--n0:#07142b;--n1:#0b1f3f;--n2:#12305d;--n3:#1a4180;--card:#10264b;--line:#24427a;color:#eef2fa}
 body.day .sheet-in{--ink:#1d2433;--mut:#5b6678}
 body.day .hero{background:radial-gradient(120% 140% at 80% 0,#1a4180,#0b1f3f)}
+#cityPick{background:#10264b;color:#eef2fa;border:1px solid var(--gold2);border-radius:12px;padding:10px;font:inherit;font-size:16px}body.day #cityPick{background:#fff;color:#1d2433}
