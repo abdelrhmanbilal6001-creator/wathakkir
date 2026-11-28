@@ -3,7 +3,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, updateProfile, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC1cSfe_bD4u_ILQotLe-dpx8NM-ubZVyE",
@@ -244,6 +244,7 @@ const ICONS = {
   plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
+  kh: '<circle cx="20" cy="22" r="8" fill="url(#gGold)"/><circle cx="44" cy="22" r="8" fill="url(#gGold)"/><path d="M6 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M30 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   lib: '<rect x="8" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><rect x="21" y="8" width="10" height="46" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="34" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><path d="M50 22v22M56 28v10" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
 };
@@ -362,6 +363,7 @@ async function home() {
   <div class="grid">
     <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
     <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
+    <a class="tile" href="#/khatma">${ic("kh")}<b>الختمة المشتركة</b></a>
     <a class="tile" href="#/reciters">${ic("reciters")}<b>القرّاء</b></a>
     <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
     <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
@@ -911,10 +913,83 @@ async function libraryView() {
 }
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
 
+/* ---------- المرحلة الرابعة: الختمة المشتركة ---------- */
+const JUZ_P = [1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+function kcode() { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (const x of crypto.getRandomValues(new Uint8Array(6))) s += a[x % a.length]; return s; }
+let kUnsub = null;
+function kStop() { if (kUnsub) { try { kUnsub(); } catch {} kUnsub = null; } }
+const myName = () => (user && (user.displayName || (user.email || "").split("@")[0])) || "عضو";
+const KH_ERR = "تعذّر الوصول إلى الختمة. تأكد من اتصالك ومن نشر قواعد قاعدة البيانات الجديدة.";
+async function khatmaView() {
+  head("الختمة المشتركة", true);
+  data.khatmas = data.khatmas || [];
+  view.innerHTML = `<div class="card"><p class="mut" style="margin:0 0 10px">أنشئ ختمة وشارك رمزها مع أهلك وأصدقائك، فيحجز كل واحد جزءًا ويقرؤه، وترون تقدّم الجميع.</p>
+    <div class="ch-add"><input id="kName" class="inp" maxlength="40" placeholder="اسم الختمة، مثل: ختمة رمضان"><button class="btn small" id="kNew">إنشاء</button></div>
+    <p class="mut" style="margin:14px 0 6px">أو انضمّ إلى ختمة برمزها</p>
+    <div class="ch-add"><input id="kCode" class="inp" maxlength="6" dir="ltr" style="text-transform:uppercase" placeholder="الرمز"><button class="btn small ghost" id="kJoin">انضمام</button></div></div>
+    <h3 class="sec">ختماتي</h3><div class="list" id="kList">${data.khatmas.length ? '<p class="center mut">جاري التحميل…</p>' : '<p class="center mut">لا توجد ختمات بعد.</p>'}</div>`;
+  $("#kNew").onclick = async () => {
+    const name = $("#kName").value.trim(); if (!name) return toast("اكتب اسم الختمة.");
+    const c = kcode();
+    try { await setDoc(doc(db, "khatmas", c), { name, owner: user.uid, ownerName: myName(), round: 1, parts: {}, created: Date.now() }); }
+    catch { return toast(KH_ERR); }
+    data.khatmas.push({ c, n: name }); save(); location.hash = "#/khatma/" + c;
+  };
+  $("#kJoin").onclick = async () => {
+    const c = $("#kCode").value.trim().toUpperCase(); if (c.length < 6) return toast("اكتب الرمز كاملًا.");
+    try { const s = await getDoc(doc(db, "khatmas", c)); if (!s.exists()) return toast("لا توجد ختمة بهذا الرمز.");
+      if (!data.khatmas.some((k) => k.c === c)) { data.khatmas.push({ c, n: s.data().name }); save(); }
+      location.hash = "#/khatma/" + c;
+    } catch { toast(KH_ERR); }
+  };
+  const L = $("#kList");
+  const rows = await Promise.all(data.khatmas.map(async (k) => { try { const s = await getDoc(doc(db, "khatmas", k.c)); return s.exists() ? [k, s.data()] : [k, null]; } catch { return [k, undefined]; } }));
+  if (rows.length) L.innerHTML = rows.map(([k, d]) => { const dn = d ? Object.values(d.parts || {}).filter((p) => p.done).length : 0;
+    return `<a class="row" href="#/khatma/${k.c}"><span class="grow"><b>${esc(d ? d.name : k.n)}</b><br><small class="mut">${d ? AR(dn) + " من ٣٠ جزءًا · الدورة " + AR(d.round || 1) : d === null ? "حُذفت هذه الختمة" : "تعذّر التحميل"}</small></span><span class="mut" dir="ltr">${k.c}</span></a>`; }).join("");
+}
+function khatmaDetail(code) {
+  head("الختمة المشتركة", true);
+  view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  const ref = doc(db, "khatmas", code);
+  const upd = async (f) => { try { await updateDoc(ref, f); } catch { toast(KH_ERR); } };
+  kUnsub = onSnapshot(ref, (s) => {
+    if (!s.exists()) { view.innerHTML = '<p class="center">هذه الختمة غير موجودة أو حُذفت.</p><p class="center"><a class="link" href="#/khatma">رجوع</a></p>'; return; }
+    const d = s.data(), parts = d.parts || {}, mine = Object.keys(parts).filter((j) => parts[j].uid === user.uid);
+    const done = Object.values(parts).filter((p) => p.done).length, taken = Object.keys(parts).length, isOwner = d.owner === user.uid;
+    const y = view.scrollTop;
+    let h = `<div class="card center"><b style="color:var(--gold);font-size:20px">${esc(d.name)}</b>
+      <p class="mut" style="margin:6px 0">الدورة ${AR(d.round || 1)} · أنشأها ${esc(d.ownerName || "")}</p>
+      <div class="kbar"><i style="width:${(done / 30) * 100}%"></i></div>
+      <p style="margin:8px 0">أُنجز ${AR(done)} من ٣٠ جزءًا · محجوز ${AR(taken)}</p>
+      <p class="mut" style="margin:0">رمز الختمة: <b dir="ltr" style="color:var(--gold);letter-spacing:3px">${code}</b></p>
+      <div class="p-ctl" style="margin-top:10px"><button class="btn small" id="kShare">مشاركة الرمز</button><button class="btn small ghost" id="kLeave">${isOwner ? "حذف الختمة" : "مغادرة الختمة"}</button></div></div>`;
+    if (done === 30) h += `<div class="card center"><b style="color:var(--gold)">أتممتم الختمة، تقبّل الله منكم</b>${isOwner ? '<p><button class="btn small" id="kRound">بدء ختمة جديدة</button></p>' : ""}</div>`;
+    h += '<div class="list">';
+    for (let j = 1; j <= 30; j++) { const p = parts[j], me = p && p.uid === user.uid;
+      h += `<div class="row ${p && p.done ? "kdone" : ""}"><span class="num">${AR(j)}</span><span class="grow"><b>الجزء ${AR(j)}</b><br><small class="mut">${p ? (me ? "حجزتَه" : "حجزه " + esc(p.name)) + (p.done ? " · تمّ" : " · جارٍ") : "متاح"}</small></span>`;
+      if (!p) h += `<button class="btn small" data-k="take" data-j="${j}">احجز</button>`;
+      else if (me) h += `<a class="btn small ghost" href="#/page/${JUZ_P[j - 1]}">اقرأ</a><button class="btn small ${p.done ? "ghost" : ""}" data-k="${p.done ? "undo" : "done"}" data-j="${j}">${p.done ? "تراجع" : "تمّ"}</button><button class="btn small ghost" data-k="free" data-j="${j}">إلغاء</button>`;
+      h += "</div>"; }
+    h += "</div>";
+    view.innerHTML = h; view.scrollTop = y;
+    $("#kShare").onclick = async () => { const t = `انضمّ إلى ختمتنا "${d.name}" في تطبيق وذكّر. رمز الختمة: ${code}`; try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast("نُسخ نص الدعوة."); } } catch {} };
+    $("#kLeave").onclick = async () => {
+      if (isOwner) { if (!confirm("حذف الختمة لجميع الأعضاء؟")) return; try { await deleteDoc(ref); } catch { return toast(KH_ERR); } }
+      else if (!confirm("مغادرة هذه الختمة؟")) return;
+      data.khatmas = (data.khatmas || []).filter((k) => k.c !== code); save(); location.hash = "#/khatma";
+    };
+    const rb = $("#kRound"); if (rb) rb.onclick = () => upd({ parts: {}, round: (d.round || 1) + 1 });
+    view.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { const j = b.dataset.j, k = b.dataset.k;
+      if (k === "take") upd({ ["parts." + j]: { uid: user.uid, name: myName(), done: false } });
+      else if (k === "free") upd({ ["parts." + j]: deleteField() });
+      else upd({ ["parts." + j]: { uid: user.uid, name: myName(), done: k === "done" } }); }));
+  }, () => { view.innerHTML = `<p class="center">${KH_ERR}</p><p class="center"><a class="link" href="#/khatma">رجوع</a></p>`; });
+}
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
-  view.classList.remove("rd"); shownPage = null; window.onkeydown = null; setFocus(false);
+  kStop(); view.classList.remove("rd"); shownPage = null; window.onkeydown = null; setFocus(false);
   const h = location.hash.replace(/^#/, "") || "/";
   const [, r, id, id2] = h.split("/");
   document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && (r === "surah" || r === "page" || r === "qlist")) || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
@@ -930,6 +1005,7 @@ function route() {
   else if (r === "page") pageView(+id);
   else if (r === "names") namesView();
   else if (r === "library") libraryView();
+  else if (r === "khatma") { id ? khatmaDetail(id) : khatmaView(); }
   else if (r === "adk") adkSet(id);
   else if (r === "challenges") challengesView();
   else if (r === "tadabbur") tadView();
