@@ -97,6 +97,7 @@ onAuthStateChanged(auth, async (u) => {
   } catch (e) { toast("تعذّر تحميل بياناتك، تأكد من قواعد قاعدة البيانات."); }
   writeProfile(u);
   route();
+  if ((aset()).on) adInit();
 });
 
 let saveT;
@@ -415,8 +416,107 @@ async function prayer() {
     <div class="prayers">${PRAYERS.map(([k, ar]) => `<div class="p ${ar === n.ar && k !== "Sunrise" ? "next" : ""}"><b>${ar}</b><span>${to12(d.timings[k])}</span></div>`).join("")}</div>
     <p class="center mut">${p.def ? "تعذّر تحديد موقعك، والمعروض بتوقيت القاهرة.<br>" : ""}${p.city ? "المدينة: " + esc(p.city) + "<br>" : "حسب موقعك الحالي.<br>"}الحساب بطريقة ${METHOD_AR[p.m]}. راجع التوقيت المحلي المعتمد في بلدك.</p>
     <select id="cityPick" class="inp" style="width:100%;margin-top:8px"><option value="">تلقائي (حسب موقعي)</option>${CITIES.map((c, i) => `<option value="${i}" ${p.city === c[0] ? "selected" : ""}>${c[0]}</option>`).join("")}</select>`;
-    $("#cityPick").onchange = (e) => { if (e.target.value === "") localStorage.removeItem("wz_city"); else localStorage.setItem("wz_city", e.target.value); prayer(); };
+    view.appendChild(adhanCard());
+    $("#cityPick").onchange = (e) => { if (e.target.value === "") localStorage.removeItem("wz_city"); else localStorage.setItem("wz_city", e.target.value); adTimes = null; prayer(); };
   } catch { view.innerHTML = '<p class="center">تعذّر تحميل المواقيت، تأكد من اتصالك بالإنترنت.</p>'; }
+}
+
+
+/* ---------- Adhan (works while the app is open) ---------- */
+const WM = "https://upload.wikimedia.org/wikipedia/commons/";
+const ADHANS = [
+  { id: "v1", n: "الصوت الأول (هادئ)", u: WM + "transcoded/b/b0/Beautiful_adhan.ogg/Beautiful_adhan.ogg.mp3", mb: 1.8, c: "Adam-synagda، رخصة CC0" },
+  { id: "v2", n: "الصوت الثاني", u: WM + "transcoded/8/86/Azan.ogg/Azan.ogg.mp3", mb: 2.1, c: "Andrewler، رخصة CC BY-SA 4.0" },
+  { id: "v3", n: "الصوت الثالث", u: WM + "transcoded/d/d2/Islamic_call_to_worship.oga/Islamic_call_to_worship.oga.mp3", mb: 3.5, c: "Mahfoudou، رخصة CC BY-SA 4.0" },
+  { id: "v4", n: "الصوت الرابع", u: WM + "transcoded/a/ae/AzaanMaahur.ogg/AzaanMaahur.ogg.mp3", mb: 1.9, c: "Saeed Hatamzadeh-Varmazyar، رخصة CC BY-SA 4.0" },
+  { id: "v5", n: "الصوت الخامس", u: WM + "7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3", mb: 1.4, c: "Atcovi، رخصة CC BY-SA 4.0" },
+  { id: "v6", n: "المسجد النبوي (تسجيل ميداني)", u: WM + "transcoded/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg.mp3", mb: 4.8, c: "ejaz215، رخصة CC BY 3.0" },
+  { id: "v7", n: "الصوت السابع (قصير)", u: WM + "transcoded/6/68/Call_to_prayer.ogg/Call_to_prayer.ogg.mp3", mb: 1.0, c: "Isaacayodele32، رخصة CC BY-SA 4.0" },
+  { id: "v8", n: "المسجد الحرام (تسجيل ميداني)", u: WM + "transcoded/a/a7/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm.240p.vp9.webm", mb: 7.9, c: "Seyfula Islam، رخصة CC BY 3.0" }
+];
+const ADHAN_FAJR = { id: "fajr", n: "أذان الفجر", u: WM + "transcoded/b/b1/Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm/Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm.240p.vp9.webm", mb: 13, c: "Islamic Center Malmö، رخصة CC BY 3.0" };
+const aset = () => { data.ui = data.ui || {}; data.ui.adhan = data.ui.adhan || { on: false, voice: "v1", fajr: true }; return data.ui.adhan; };
+let adAudio = null, adUrl = null;
+function adStop() { if (adAudio) { adAudio.pause(); adAudio = null; } if (adUrl) { URL.revokeObjectURL(adUrl); adUrl = null; } const b = $("#adBar"); if (b) b.remove(); }
+async function adPlay(v, label) {
+  adStop();
+  let src = v.u;
+  try {
+    const c = await caches.open("wz-adhan"); let r = await c.match(v.u);
+    if (!r) { const f = await fetch(v.u); if (f.ok) { await c.put(v.u, f.clone()); r = f; } }
+    if (r) { adUrl = URL.createObjectURL(await r.blob()); src = adUrl; }
+  } catch {}
+  const a = new Audio(src); adAudio = a;
+  a.onended = adStop;
+  const bar = document.createElement("div"); bar.id = "adBar"; bar.className = "abar";
+  bar.innerHTML = `<span>${esc(label)}</span><button type="button">إيقاف</button>`;
+  bar.querySelector("button").onclick = adStop; document.body.appendChild(bar);
+  try { await a.play(); } catch { toast("لم يسمح المتصفح بتشغيل الصوت. اضغط على الشاشة ثم جرّب."); }
+}
+let adTimes = null, adFired = {};
+async function adLoad() {
+  const p = await getPos();
+  const d = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=${p.m}`);
+  adTimes = { t: d.timings, tz: (d.meta && d.meta.timezone) || Intl.DateTimeFormat().resolvedOptions().timeZone, day: "" };
+}
+function adNow(tz) {
+  const f = (o) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, ...o }).format(new Date());
+  return { day: f({ year: "numeric", month: "2-digit", day: "2-digit" }), hm: f({ hour: "2-digit", minute: "2-digit", hour12: false }) };
+}
+async function adTick() {
+  const st = aset(); if (!st.on || !user) return;
+  try {
+    if (!adTimes) await adLoad();
+    const n = adNow(adTimes.tz);
+    if (adTimes.day && adTimes.day !== n.day) { adTimes = null; await adLoad(); }
+    if (adTimes) adTimes.day = n.day;
+    for (const [k, ar] of PRAYERS) {
+      if (k === "Sunrise") continue;
+      const tm = (adTimes.t[k] || "").slice(0, 5), key = n.day + k;
+      if (tm === n.hm && !adFired[key]) {
+        adFired[key] = 1;
+        const v = k === "Fajr" && st.fajr !== false ? ADHAN_FAJR : ADHANS.find((x) => x.id === st.voice) || ADHANS[0];
+        adNotify(ar);
+        adPlay(v, "حان وقت صلاة " + ar);
+      }
+    }
+  } catch {}
+}
+async function adNotify(ar) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opt = { body: "حان الآن موعد أذان " + ar, tag: "wz-adhan", dir: "rtl", lang: "ar", requireInteraction: true };
+    const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration());
+    if (reg) reg.showNotification("وذكّر: حان وقت الصلاة", opt); else new Notification("وذكّر: حان وقت الصلاة", opt);
+  } catch {}
+}
+function adInit() { if (adInit.t) return; adInit.t = setInterval(adTick, 15000); setTimeout(adTick, 2000); }
+function adhanCard() {
+  const st = aset();
+  const perm = "Notification" in window ? Notification.permission : "unsupported";
+  const el = document.createElement("div"); el.className = "card adc";
+  el.innerHTML = `<h3 class="adh">الأذان</h3>
+    <button class="mrow" id="adOn" type="button"><span class="grow">تشغيل الأذان وقت الصلاة</span><span class="sw ${st.on ? "on" : ""}" id="adSw"><i></i></span></button>
+    <label class="mut" for="adVoice">صوت المؤذن</label>
+    <select id="adVoice" class="adsel">${ADHANS.map((v) => `<option value="${v.id}" ${st.voice === v.id ? "selected" : ""}>${v.n} (${v.mb} ميغابايت)</option>`).join("")}</select>
+    <div class="row2"><button class="btn" id="adPrev" type="button">استماع</button><button class="btn ghost" id="adFajr" type="button">${st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"}</button></div>
+    <p class="mut adnote" id="adNote"></p>
+    <p class="mut adnote"><b>تنبيه مهم:</b> يعمل الأذان أثناء فتح التطبيق فقط (على الشاشة أو في نافذة خلفية). إذا أُغلق التطبيق أو نام الهاتف فلن يُسمع الأذان، ولا يوجد حل لذلك في تطبيق الويب دون خادم إشعارات.</p>
+    <details class="mut adnote"><summary>المصادر والتراخيص</summary><p>التسجيلات من موقع ويكيميديا كومنز، وتُحمَّل عند اختيارها فقط وتُحفظ على جهازك.</p>${[...ADHANS, ADHAN_FAJR].map((v) => `<div>${v.n}: ${v.c}</div>`).join("")}</details>`;
+  const note = () => { const p = "Notification" in window ? Notification.permission : "unsupported"; el.querySelector("#adNote").textContent = !st.on ? "" : p === "granted" ? "الإشعارات مفعّلة، وسيظهر إشعار مع الأذان." : p === "denied" ? "الإشعارات محظورة في المتصفح، فسيعمل الصوت فقط. يمكنك السماح بها من إعدادات الموقع." : p === "unsupported" ? "متصفحك لا يدعم الإشعارات، فسيعمل الصوت فقط." : ""; };
+  note();
+  el.querySelector("#adOn").onclick = async () => {
+    st.on = !st.on; el.querySelector("#adSw").classList.toggle("on", st.on);
+    if (st.on) {
+      if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
+      adInit(); adTimes = null; adTick();
+    } else adStop();
+    note(); save();
+  };
+  el.querySelector("#adVoice").onchange = (e) => { st.voice = e.target.value; save(); };
+  el.querySelector("#adFajr").onclick = (e) => { st.fajr = st.fajr === false; e.target.textContent = st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"; save(); };
+  el.querySelector("#adPrev").onclick = (e) => { if (adAudio) { adStop(); e.target.textContent = "استماع"; return; } const v = ADHANS.find((x) => x.id === st.voice) || ADHANS[0]; e.target.textContent = "جاري التحميل…"; adPlay(v, v.n).then(() => { e.target.textContent = "إيقاف الاستماع"; if (adAudio) adAudio.addEventListener("ended", () => (e.target.textContent = "استماع")); }); };
+  return el;
 }
 
 async function qibla() {
