@@ -204,3 +204,8 @@ body.focus .pgfoot .btn.small{opacity:.55}
 .row.kdone{border-color:var(--gold2)}
 a.row{text-decoration:none;color:inherit}
 .ch-add input{flex:2;min-width:0;width:auto;box-sizing:border-box}
+.tsa{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.tsw{flex:1;font-family:"Amiri Quran","Amiri",serif;font-size:24px;line-height:2.1;min-height:30px}
+.tsw .ok{color:#7fe0a0}.tsw .bad{color:#ff8a8a}.tsw .skp{color:#ffcf6b;text-decoration:underline dashed}
+.tsmsg{min-height:22px;margin:10px 0 0;color:var(--gold)}.tsmsg.warn{color:#ffb4b4}.tsmsg.good{color:#7fe0a0}.tsmsg.hint{color:#9fc4ff}
+.tsa .num{flex:0 0 36px;width:36px;font-size:13px}
