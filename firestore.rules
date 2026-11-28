@@ -8,8 +8,7 @@ service cloud.firestore {
     // لوحة المشرف: كل مستخدم يكتب ملفه التعريفي، والمشرف وحده يقرأ القائمة
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'abdelrhmanbilal601@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email == 'abdelrhmanbilal6001@gmail.com';
     }
     match /profiles/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
