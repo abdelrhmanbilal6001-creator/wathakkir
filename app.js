@@ -1116,7 +1116,7 @@ async function tasmeeView(n) {
 }
 
 /* ---------- لوحة المشرف ---------- */
-const ADMIN_EMAIL = "abdelrhmanbilal601@gmail.com";
+const ADMIN_EMAIL = "abdelrhmanbilal6001@gmail.com";
 const isAdmin = () => !!(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL);
 async function writeProfile(u) {
   try { await setDoc(doc(db, "profiles", u.uid), { email: u.email || "", name: u.displayName || "", joined: (u.metadata && u.metadata.creationTime) || "", seen: new Date().toISOString() }); } catch {}
