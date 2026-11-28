@@ -301,3 +301,4 @@ html,body{background:linear-gradient(170deg,#dcba58,#d2ab45 55%,#d8b350) fixed!i
 .hm .card,.qt,.hm .mrow,.card,.tile,.adc,.sheet-in{background:linear-gradient(160deg,#eedb9c,#e3c571)!important;box-shadow:0 2px 6px #5a3c042e!important;border:1px solid #a98320!important}
 .med{background:radial-gradient(circle at 35% 30%,#5a3c04,#33220a)!important}
 .top{border-bottom:1px solid #8a6410}
+.brand-tag{color:#3a2603!important}.brand{color:#2a1b02!important}.auth a,.auth .lnk,.auth .link{color:#3a2603!important}
