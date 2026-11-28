@@ -93,6 +93,7 @@ onAuthStateChanged(auth, async (u) => {
   try {
     const s = await getDoc(doc(db, "users", u.uid));
     if (s.exists()) data = { ...data, ...s.data() };
+    applyNight();
   } catch (e) { toast("تعذّر تحميل بياناتك، تأكد من قواعد قاعدة البيانات."); }
   writeProfile(u);
   route();
@@ -246,6 +247,7 @@ const ICONS = {
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   mic: '<rect x="23" y="6" width="18" height="32" rx="9" fill="url(#gGold)"/><path d="M14 30c0 11 8 17 18 17s18-6 18-17M32 47v10M22 57h20" fill="none" stroke="url(#gBlue)" stroke-width="4" stroke-linecap="round"/>',
+  hb: '<rect x="8" y="40" width="48" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="12" y="26" width="44" height="12" rx="3" fill="url(#gGold)"/><rect x="8" y="12" width="46" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M18 46h20M22 32h20M18 18h20" stroke="#0b1f3f" stroke-width="3" stroke-linecap="round"/>',
   kh: '<circle cx="20" cy="22" r="8" fill="url(#gGold)"/><circle cx="44" cy="22" r="8" fill="url(#gGold)"/><path d="M6 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M30 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   lib: '<rect x="8" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><rect x="21" y="8" width="10" height="46" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="34" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><path d="M50 22v22M56 28v10" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
@@ -364,6 +366,7 @@ async function home() {
   <h3 class="sec">أنوار الإيمان بين يديك</h3>
   <div class="grid">
     <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
+    <a class="tile" href="#/hlib">${ic("hb")}<b>المكتبة الإسلامية</b></a>
     <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
     <a class="tile" href="#/tasmee">${ic("mic")}<b>التسميع</b></a>
     ${isAdmin() ? `<a class="tile" href="#/admin">${ic("kh")}<b>لوحة المشرف</b></a>` : ""}
@@ -1136,6 +1139,141 @@ async function adminView() {
     <div class="list">${rows.map((r, i) => `<div class="row"><span class="num">${AR(i + 1)}</span><span class="grow"><b dir="ltr" style="display:block;text-align:right">${esc(r.email || "—")}</b><small class="mut">${esc(r.name || "بلا اسم")} · سجّل ${fd(r.joined)} · آخر دخول ${fd(r.seen)}</small></span></div>`).join("")}</div>`;
 }
 
+/* ---------- المكتبة الإسلامية: كتب الحديث ---------- */
+const FZ = (n) => `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-${n}.json`;
+const HBOOKS = [
+  { id: "bukhari", n: "صحيح البخاري", u: FZ("bukhari"), mb: 9.8, sh: "كتاب الصحيح" },
+  { id: "muslim", n: "صحيح مسلم", u: FZ("muslim"), mb: 8.4, sh: "كتاب الصحيح" },
+  { id: "nawawi", n: "الأربعون النووية", u: FZ("nawawi"), mb: 0.1 },
+  { id: "abudawud", n: "سنن أبي داود", u: FZ("abudawud"), mb: 7.3 },
+  { id: "tirmidhi", n: "جامع الترمذي", u: FZ("tirmidhi"), mb: 6.7 },
+  { id: "nasai", n: "سنن النسائي (الصغرى)", u: FZ("nasai"), mb: 6.6 },
+  { id: "ibnmajah", n: "سنن ابن ماجه", u: FZ("ibnmajah"), mb: 5.1 },
+  { id: "malik", n: "موطأ مالك", u: FZ("malik"), mb: 2.2 },
+  { id: "darimi", n: "سنن الدارمي", u: "https://raw.githubusercontent.com/AhmedBaset/hadith-json/v1.2.0/db/by_book/the_9_books/darimi.json", mb: 3.0, alt: 1 }
+];
+const HCACHE = "wz-hadith";
+const hmem = {};
+const GW = { Sahih: "صحيح", Daif: "ضعيف", Hasan: "حسن", Mauquf: "موقوف", Muquf: "موقوف", Maqtu: "مقطوع", Mursal: "مرسل", Munkar: "منكر", Shadh: "شاذ", Mawdu: "موضوع", Batil: "باطل", Mutawatir: "متواتر", Matn: "المتن", Hadith: "" };
+const GN = { "Al-Albani": "الألباني", "Zubair Ali Zai": "الزبير علي زئي", "Shuaib Al Arnaut": "شعيب الأرناؤوط", "Abu Ghuddah": "أبو غدة", "Muhammad Muhyi Al-Din Abdul Hamid": "محمد محيي الدين عبد الحميد", "Muhammad Fouad Abd al-Baqi": "محمد فؤاد عبد الباقي", "Ahmad Muhammad Shakir": "أحمد محمد شاكر", "Bashar Awad Maarouf": "بشار عواد معروف", "Salim al-Hilali": "سليم الهلالي" };
+function gradeAr(g) {
+  g = String(g || "").trim(); if (!g || g === "-") return "";
+  const hasB = /Bukhari/.test(g), hasM = /Muslim/.test(g);
+  if (/Agreed Upon/.test(g) || (hasB && hasM)) return "متفق عليه";
+  if (hasB) return "في صحيح البخاري"; if (hasM) return "في صحيح مسلم";
+  const t = g.replace(/\(\d+\)/g, "").split(/[\s-]+/).filter(Boolean);
+  const has = (w) => t.includes(w); const isn = has("Isnaad") || has("Sanad");
+  const pre = ["Mauquf", "Muquf", "Maqtu", "Mursal"].filter(has).map((w) => GW[w]);
+  const base = []; if (has("Very")) base.push("ضعيف جدا"); else for (const w of ["Sahih", "Hasan", "Daif", "Munkar", "Shadh", "Mawdu", "Batil", "Mutawatir"]) if (has(w)) base.push(GW[w]);
+  if (!base.length && !pre.length) return "";
+  let s = base.join(" "); if (has("Lighairihi")) s += " لغيره"; if (has("Matn")) s += " المتن";
+  if (isn) s = "إسناده " + s; return [...pre, s].filter(Boolean).join(" ").trim();
+}
+function gradesOf(h) {
+  const seen = new Set(), out = [];
+  for (const g of h.g || []) { const a = gradeAr(g.grade); if (!a) continue; const k = (GN[g.name] || g.name) + "|" + a; if (seen.has(k)) continue; seen.add(k); out.push({ who: GN[g.name] || "", a, bad: /ضعيف|منكر|موضوع|باطل|شاذ/.test(a) }); }
+  return out.slice(0, 4);
+}
+function normBook(b, d) {
+  let hs;
+  if (b.alt) hs = d.hadiths.map((h) => ({ n: h.idInBook, t: h.arabic, g: [] }));
+  else hs = d.hadiths.map((h) => ({ n: h.arabicnumber != null ? h.arabicnumber : h.hadithnumber, t: h.text, g: h.grades || [] }));
+  return hs.filter((h) => h.t && String(h.t).trim());
+}
+async function hdCache() { return caches.open(HCACHE); }
+async function hdHave() { const o = {}; try { const c = await hdCache(); for (const b of HBOOKS) { const m = await c.match(b.u); if (m) o[b.id] = +(m.headers.get("content-length") || 0) || 1; } } catch {} return o; }
+async function hdLoad(b) {
+  if (hmem[b.id]) return hmem[b.id];
+  let res = null; try { const c = await hdCache(); res = await c.match(b.u); } catch {}
+  if (!res) { res = await fetch(b.u); if (!res.ok) throw new Error("http"); }
+  const d = await res.json(); const arr = normBook(b, d);
+  arr.forEach((h) => (h.k = tnorm(h.t)));
+  return (hmem[b.id] = arr);
+}
+async function hdDownload(b, onp) {
+  const res = await fetch(b.u); if (!res.ok) throw new Error("http");
+  const total = +res.headers.get("content-length") || b.mb * 1048576, rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(Math.min(1, got / total)); }
+  const blob = new Blob(parts, { type: "application/json" });
+  const c = await hdCache(); await c.put(b.u, new Response(blob, { headers: { "content-type": "application/json", "content-length": String(blob.size) } }));
+}
+async function hlibView() {
+  head("المكتبة الإسلامية", true);
+  view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  const have = await hdHave();
+  view.innerHTML = `<div class="card"><p class="mut" style="margin:0 0 6px">كتب الحديث للقراءة والبحث، ويمكن تحميل كل كتاب لقراءته دون اتصال. أحكام الأحاديث (الصحة والضعف) تظهر حيث توفّرت في المصدر.</p>
+    <p class="mut" style="margin:0;font-size:13px">المصدر: مشروع hadith-api المفتوح (رخصة Unlicense)، وسنن الدارمي من مشروع hadith-json. الأحكام المنسوبة إلى العلماء منقولة كما وردت في المصدر ولم تُراجَع يدويا.</p></div>
+    <div class="list">${HBOOKS.map((b) => `<div class="row hb" data-id="${b.id}"><span class="grow"><b>${esc(b.n)}</b><br><small class="mut sz">${have[b.id] ? "محمّل للقراءة دون اتصال" : "الحجم نحو " + AR(String(b.mb).replace(".", "٫")) + " ميغابايت"}</small></span>
+      <a class="btn small ghost" href="#/hbook/${b.id}">قراءة</a>
+      <button class="btn small ${have[b.id] ? "ghost" : ""}" data-act="${have[b.id] ? "del" : "dl"}">${have[b.id] ? "حذف" : "تحميل"}</button></div>`).join("")}</div>
+    <div class="card"><p class="mut" style="margin:0;font-size:13px">لم تتوفّر بعدُ مسند أحمد كاملا ولا السنن الكبرى للنسائي بمصدر مفتوح موثوق.</p></div>`;
+  view.querySelectorAll(".hb [data-act]").forEach((bt) => (bt.onclick = async () => {
+    const row = bt.closest(".hb"), b = HBOOKS.find((x) => x.id === row.dataset.id), sz = row.querySelector(".sz");
+    if (bt.dataset.act === "del") { try { const c = await hdCache(); await c.delete(b.u); } catch {} delete hmem[b.id]; hlibView(); return; }
+    bt.disabled = true; bt.textContent = "جارٍ التحميل";
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); await hdDownload(b, (p) => { sz.textContent = "جارٍ التحميل · " + AR(Math.round(p * 100)) + "٪"; }); toast("تم التحميل"); }
+    catch { toast("تعذّر التحميل، تحقّق من الاتصال والمساحة."); }
+    const y = view.scrollTop; await hlibView(); view.scrollTop = y;
+  }));
+}
+const HPER = 15;
+async function hbookView(id, pg) {
+  const b = HBOOKS.find((x) => x.id === id); if (!b) { location.hash = "#/hlib"; return; }
+  head(b.n, true);
+  view.innerHTML = '<p class="center mut">جاري تحميل الكتاب…</p>';
+  let hs; try { hs = await hdLoad(b); } catch { view.innerHTML = '<p class="center">تعذّر تحميل الكتاب. تأكد من اتصالك، أو حمّله من المكتبة لقراءته دون اتصال.</p>'; return; }
+  const card = (h) => { const gs = b.sh ? [] : gradesOf(h);
+    return `<div class="card hd"><div class="hdn"><span class="num">${AR(h.n)}</span>${b.sh ? '<span class="gr ok">من الصحيحين</span>' : ""}${gs.map((g) => `<span class="gr ${g.bad ? "bad" : "ok"}">${g.who ? esc(g.who) + ": " : ""}${esc(g.a)}</span>`).join("")}</div><p class="hdt">${esc(h.t)}</p></div>`; };
+  const total = hs.length, pages = Math.ceil(total / HPER);
+  const show = (page, q) => {
+    let list, info, pager = "";
+    if (q) { const words = tnorm(q) ? q.split(/\s+/).map(tnorm).filter(Boolean) : []; list = words.length ? hs.filter((h) => words.every((w) => h.k.includes(w))) : []; info = `${AR(list.length)} نتيجة`; const cap = 40; if (list.length > cap) { info += " (تُعرض أول ٤٠)"; list = list.slice(0, cap); } }
+    else { const p = Math.min(Math.max(1, page), pages); list = hs.slice((p - 1) * HPER, p * HPER); info = `الصفحة ${AR(p)} من ${AR(pages)} · ${AR(total)} حديثا`;
+      pager = `<div class="p-ctl"><a class="btn small ghost" ${p > 1 ? `href="#/hbook/${id}/${p - 1}"` : "disabled"}>السابقة</a><a class="btn small ghost" ${p < pages ? `href="#/hbook/${id}/${p + 1}"` : "disabled"}>التالية</a></div>`; }
+    $("#hbInfo").textContent = info; $("#hbList").innerHTML = (list.length ? list.map(card).join("") : '<p class="center mut">لا توجد نتائج.</p>') + pager; if (!q) view.scrollTop = 0;
+  };
+  view.innerHTML = `<div class="card"><div class="ch-add"><input id="hbQ" placeholder="ابحث في الكتاب بكلمة أو أكثر" enterkeyhint="search"><button class="btn small" id="hbGo">بحث</button></div>
+    <div class="ch-add" style="margin-top:8px"><input id="hbN" type="number" inputmode="numeric" placeholder="الذهاب إلى رقم حديث"><button class="btn small ghost" id="hbJump">اذهب</button></div>
+    <p class="mut" id="hbInfo" style="margin:8px 0 0;font-size:14px"></p></div><div id="hbList"></div>`;
+  const page = Math.max(1, +pg || 1); show(page, "");
+  const doSearch = () => { const q = $("#hbQ").value.trim(); if (!q) { show(page, ""); return; } show(1, q); };
+  $("#hbGo").onclick = doSearch; $("#hbQ").onkeydown = (e) => { if (e.key === "Enter") doSearch(); };
+  $("#hbJump").onclick = () => { const n = +$("#hbN").value; if (!n) return; let i = hs.findIndex((h) => +h.n === n); if (i < 0) return toast("لا يوجد حديث بهذا الرقم."); location.hash = `#/hbook/${id}/${Math.floor(i / HPER) + 1}`; };
+}
+
+/* ---------- القائمة ---------- */
+const MI = {
+  bm: '<path d="M18 10h28v44L32 42 18 54z"/>', moon: '<path d="M40 10a22 22 0 1 0 14 38A18 18 0 0 1 40 10z"/>',
+  team: '<circle cx="22" cy="24" r="8"/><circle cx="44" cy="24" r="8"/><path d="M8 52c0-11 7-16 14-16s14 5 14 16zM30 52c0-11 7-16 14-16s14 5 14 16z"/>',
+  mail: '<rect x="8" y="14" width="48" height="36" rx="5"/><path d="M10 18l22 18 22-18" fill="none" stroke="currentColor" stroke-width="4"/>',
+  info: '<circle cx="32" cy="32" r="22"/><path d="M32 28v16M32 20v4" stroke="#0b1f3f" stroke-width="5" stroke-linecap="round"/>',
+  share: '<circle cx="46" cy="16" r="8"/><circle cx="18" cy="32" r="8"/><circle cx="46" cy="48" r="8"/><path d="M24 28l16-8M24 36l16 8" stroke="currentColor" stroke-width="4"/>',
+  star: '<path d="M32 8l7 16 17 2-13 12 4 17-15-9-15 9 4-17L8 26l17-2z"/>'
+};
+const mi = (n) => `<svg class="mi" width="28" height="28" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">${MI[n]}</svg>`;
+function applyNight() { document.body.classList.toggle("day", (data.ui || {}).night === false); }
+function sheet(title, html, extra) {
+  const sh = document.createElement("div"); sh.className = "sheet";
+  sh.innerHTML = `<div class="sheet-in"><b style="color:var(--gold)">${title}</b>${html}<div class="p-ctl"><button class="btn small ghost" id="shX">إغلاق</button></div></div>`;
+  document.body.appendChild(sh); const close = () => sh.remove(); sh.onclick = (e) => { if (e.target === sh) close(); }; sh.querySelector("#shX").onclick = close; if (extra) extra(sh, close); return sh;
+}
+function menuView() {
+  head("القائمة", false);
+  const night = (data.ui || {}).night !== false;
+  const row = (id, ic2, t, tail) => `<button class="mrow" id="${id}">${mi(ic2)}<span class="grow">${t}</span>${tail || '<span class="mchev">‹</span>'}</button>`;
+  view.innerHTML = `<div class="list">
+    ${row("mBm", "bm", "الانتقال إلى العلامة")}
+    ${row("mNight", "moon", "الوضع الليلي", `<span class="sw ${night ? "on" : ""}" id="mSw"><i></i></span>`)}
+    ${row("mDev", "team", "عن المطورين")}
+    ${row("mCon", "mail", "تواصل معنا")}
+    ${row("mShare", "share", "شارك تؤجر")}</div>`;
+  $("#mBm").onclick = () => { const lr = data.lastRead; if (!lr) return toast("لم تبدأ القراءة بعد."); location.hash = lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1); };
+  $("#mNight").onclick = () => { data.ui = data.ui || {}; data.ui.night = data.ui.night === false; applyNight(); $("#mSw").classList.toggle("on", data.ui.night !== false); save(); };
+  $("#mDev").onclick = () => sheet("عن المطورين", `<div class="dev"><img class="devimg" alt="" src="data:image/jpeg;base64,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"><b class="devn" dir="ltr">Abdulrahman Bilal</b><span class="mut" dir="ltr">Programmer and web and application developer</span><a class="link" dir="ltr" href="mailto:abdelrhmanbilal601@gmail.com">abdelrhmanbilal601@gmail.com</a></div>`);
+  $("#mCon").onclick = () => sheet("تواصل معنا", `<div class="dev"><img class="devimg" alt="" src="data:image/jpeg;base64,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"><b class="devn" dir="ltr">Abdulrahman Bilal</b><span class="mut" dir="ltr">Programmer and web and application developer</span><a class="link" dir="ltr" href="mailto:abdelrhmanbilal601@gmail.com">abdelrhmanbilal601@gmail.com</a><a class="link" dir="ltr" href="tel:+201558518590">01558518590</a><a class="link" href="https://wa.me/201558518590" target="_blank" rel="noopener">مراسلة عبر واتساب</a></div>`);
+  $("#mShare").onclick = async () => { const url = location.origin + location.pathname, text = "جرّب تطبيق «وذكّر»: مصحف وأذكار ومكتبة حديث وتسميع وختمة مشتركة. من دلّ على خير فله مثل أجر فاعله."; try { if (navigator.share) await navigator.share({ title: "وذكّر", text, url }); else { await navigator.clipboard.writeText(text + "\n" + url); toast("نُسخ نص الدعوة."); } } catch {} };
+}
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
@@ -1155,6 +1293,9 @@ function route() {
   else if (r === "page") pageView(+id);
   else if (r === "names") namesView();
   else if (r === "library") libraryView();
+  else if (r === "menu") menuView();
+  else if (r === "hlib") hlibView();
+  else if (r === "hbook") hbookView(id, id2);
   else if (r === "admin") adminView();
   else if (r === "tasmee") { id ? tasmeeView(+id) : tasmeeList(); }
   else if (r === "khatma") { id ? khatmaDetail(id) : khatmaView(); }
