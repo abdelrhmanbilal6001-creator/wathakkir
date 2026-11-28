@@ -179,8 +179,57 @@ function durText(m) { const h = Math.floor(m / 60), r = m % 60; return (h ? AR(h
 
 /* ---------- Views ---------- */
 const view = $("#view");
-let audio = null, audioKey = "";
-function stopAudio() { if (audio) { audio.pause(); audio = null; } }
+const READ = { "mq-abdulbasit": 53, "mq-sudais": 54, "mq-yasser": 92, "mq-minshawi": 112 };
+const audio = new Audio();
+let mp = null; // الحالة الحالية للتشغيل
+function stopAudio() { audio.pause(); audio.removeAttribute("src"); mp = null; renderMini(); }
+function renderMini() {
+  const m = $("#mini"); if (!m) return;
+  if (!mp) { m.hidden = true; document.body.classList.remove("has-mini"); return; }
+  m.hidden = false; document.body.classList.add("has-mini");
+  $("#miTitle").textContent = mp.name + " · " + reciterName(mp.id) + (mp.ay ? " · آية " + AR(mp.ay[mp.i].numberInSurah) : "");
+  $("#miPlay").textContent = audio.paused ? "تشغيل" : "إيقاف";
+  const pa = $("#pAyah"); if (pa && mp.ay) pa.textContent = mp.ay[mp.i].text;
+}
+async function playSurah(id, n, auto = true) {
+  const key = id + "/" + n;
+  if (mp && mp.key === key) { renderMini(); return; }
+  audio.pause();
+  const sl = await getSurahs(); const sd = sl.find((x) => x.number === n);
+  const base = reciterBase(id);
+  const st = { id, n, key, name: sd.name, ay: null, i: 0 };
+  if (base) {
+    mp = st; audio.src = `${base}${String(n).padStart(3, "0")}.mp3`;
+    const rd = READ[id];
+    if (rd) fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${n}&read=${rd}`).then((r) => r.json()).then((j) => {
+      if (mp === st && Array.isArray(j) && j.length) st.tm = j.map((x) => ({ a: +x.ayah, s: +x.start_time, page: x.page ? parseInt((String(x.page).match(/(\d+)\.svg/) || [])[1], 10) : null })).sort((u, v) => u.s - v.s);
+    }).catch(() => {});
+  }
+  else {
+    const d = await api(`https://api.alquran.cloud/v1/surah/${n}/${id}`);
+    st.ay = d.ayahs; mp = st; audio.src = st.ay[0].audio;
+  }
+  renderMini();
+  if (auto) audio.play().catch(() => toast("اضغط زر التشغيل"));
+}
+function miStep(dir) {
+  if (!mp) return;
+  const w = !audio.paused;
+  if (mp.ay) { const j = mp.i + dir; if (j >= 0 && j < mp.ay.length) { mp.i = j; audio.src = mp.ay[j].audio; renderMini(); if (w) audio.play().catch(() => {}); } else if (dir > 0 && mp.n < 114) playSurah(mp.id, mp.n + 1); }
+  else { const k = mp.n + dir; if (k >= 1 && k <= 114) playSurah(mp.id, k); }
+}
+audio.addEventListener("ended", () => {
+  if (!mp) return;
+  if (mp.ay) { if (mp.i < mp.ay.length - 1) { mp.i++; audio.src = mp.ay[mp.i].audio; renderMini(); audio.play().catch(() => {}); } else if (mp.n < 114) playSurah(mp.id, mp.n + 1); else renderMini(); }
+  else if (mp.n < 114) playSurah(mp.id, mp.n + 1); else renderMini();
+});
+audio.addEventListener("play", renderMini); audio.addEventListener("pause", renderMini);
+audio.addEventListener("timeupdate", () => { const s = $("#miSeek"); if (s && audio.duration && !mp?.ay) { s.value = Math.floor((audio.currentTime / audio.duration) * 1000); } else if (s && mp?.ay) { s.value = Math.floor(((mp.i + (audio.duration ? audio.currentTime / audio.duration : 0)) / mp.ay.length) * 1000); } });
+$("#miPlay").onclick = () => { if (audio.paused) audio.play().catch(() => toast("تعذّر التشغيل")); else audio.pause(); };
+$("#miNext").onclick = () => miStep(1);
+$("#miPrev").onclick = () => miStep(-1);
+$("#miClose").onclick = stopAudio;
+$("#miSeek").oninput = (e) => { if (!mp || mp.ay || !audio.duration) return; audio.currentTime = (e.target.value / 1000) * audio.duration; };
 function head(title, back) { $("#title").textContent = title; $("#backBtn").hidden = !back; }
 $("#backBtn").onclick = () => history.back();
 
@@ -196,7 +245,7 @@ async function home() {
     <div class="hero-txt">
       <h2>أكمل من حيث توقفت</h2>
       ${lr ? `<div class="hero-sub">توقفت عند سورة <b>${esc(lr.name.replace(/^سُورَةُ\s*/, ""))}</b></div><div class="hero-sub">آية <b>${AR(lr.a || 1)}</b></div>` : `<div class="hero-sub">لم تبدأ القراءة بعد، ابدأ من أول سورة.</div>`}
-      <a class="hero-btn" href="${lr ? "#/surah/" + lr.n + "/" + (lr.a || 1) : "#/quran"}">${lr ? "متابعة" : "ابدأ القراءة"}</a>
+      <a class="hero-btn" href="${lr ? (lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)) : "#/quran"}">${lr ? "متابعة" : "ابدأ القراءة"}</a>
     </div>
     <div class="hero-art">${ic("quran", 96)}</div>
   </section>
@@ -290,61 +339,166 @@ async function surahList(hrefFor, title, extra = "") {
   } catch { view.innerHTML = '<p class="center">تعذّر تحميل القائمة، تأكد من اتصالك بالإنترنت.</p>'; }
 }
 function quran() {
-  const lr = data.lastRead;
-  surahList((n) => "#/surah/" + n, "المصحف", lr ? `<a class="hero-btn wide" href="#/surah/${lr.n}/${lr.a || 1}">أكمل من ${esc(lr.name)} آية ${AR(lr.a || 1)}</a>` : "");
+  head("المصحف", false);
+  view.innerHTML = `<p class="center mut">اختر طريقة القراءة</p>
+    <div class="modes">
+      <a class="mode" href="#/qlist/read"><span class="mode-t">قراءة فقط</span><span class="mode-d">صفحات المصحف الشريف وحدها، بلا إضافات.</span></a>
+      <a class="mode" href="#/qlist/tafsir"><span class="mode-t">قراءة مع توضيح المعاني والتفسير</span><span class="mode-d">صفحة المصحف وتحتها تفسير الصفحة. اضغط على أي آية لإظهار تفسيرها.</span></a>
+    </div>`;
 }
+function qlist(mode) {
+  data.mushafMode = mode === "tafsir" ? "tafsir" : "read"; save();
+  const lr = data.lastRead;
+  surahList((n) => "#/surah/" + n, data.mushafMode === "tafsir" ? "المصحف مع التفسير" : "المصحف (قراءة فقط)", lr ? `<a class="hero-btn wide" href="${lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)}">أكمل من ${esc(lr.name)} آية ${AR(lr.a || 1)}</a>` : "");
+}
+
+const START = [1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+const pageCache = new Map();
+async function getPage(p) {
+  if (!pageCache.has(p)) pageCache.set(p, api(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`).catch((e) => { pageCache.delete(p); throw e; }));
+  return pageCache.get(p);
+}
+let shownPage = null, followPage = null, flipDir = 0;
+const MAXPX = [0, 17, 20, 24, 28];
 
 async function surah(n, startAyah) {
   view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
-  try {
-    const d = await api(`https://api.alquran.cloud/v1/surah/${n}/quran-uthmani`);
-    head(d.name, true);
-    const marked = new Set(data.bookmarks.map((b) => b.n + ":" + b.a));
-    let ay = d.ayahs.map((a) => ({ ...a }));
-    const BSM = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
-    if (d.number !== 1 && d.number !== 9 && ay[0] && ay[0].text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/\u0671/g, "\u0627").startsWith("بسم")) ay[0].text = ay[0].text.split(" ").slice(4).join(" ");
-    const mz = data.mushaf || { theme: "ivory", size: 2 };
-    const THEMES = [["ivory", "العاجي"], ["sepia", "الرقّ"], ["green", "الزمرّد"], ["night", "الليل"], ["royal", "الأزرق الملكي"], ["rose", "الوردي"]];
-    view.innerHTML = `<div class="rd-tools"><a class="btn small" href="#/listen/${esc(data.reciter || "mq-abdulbasit")}/${d.number}">استماع بصوت ${esc(reciterName(data.reciter || "mq-abdulbasit"))}</a>
-      <div class="sz"><button class="icon txt" id="szDn" aria-label="تصغير الخط">أ-</button><button class="icon txt" id="szUp" aria-label="تكبير الخط">أ+</button></div></div>
-      <div class="themes" role="group" aria-label="سمات المصحف">${THEMES.map((t) => `<button class="tchip t-${t[0]} ${mz.theme === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
-      <div class="mushaf t-${mz.theme} s-${mz.size}" id="mushaf"><div class="mframe">
-      <div class="mhead"><span class="dm"></span><span class="mname">${esc(d.name)}</span><span class="dm"></span></div>
-      <div class="mmeta">${d.revelationType === "Meccan" ? "مكية" : "مدنية"} · عدد الآيات ${AR(d.numberOfAyahs)}</div>
-      ${d.number !== 9 && d.number !== 1 ? `<div class="bsm">${BSM}</div>` : ""}
-      <div class="mtext">${ay.map((a) => `<span class="ay" id="a${a.numberInSurah}" data-a="${a.numberInSurah}">${esc(a.text)}<span class="n ${marked.has(d.number + ":" + a.numberInSurah) ? "mk" : ""}" data-a="${a.numberInSurah}">${AR(a.numberInSurah)}</span></span>`).join(" ")}</div>
-      </div></div>
-      <div class="snav" id="snav"></div>
-      <p class="center mut">اضغط على رقم الآية لحفظها في المحفوظات. يُحفظ موضع توقفك تلقائيًا. النص: المصحف العثماني (من واجهة القرآن الكريم المفتوحة).</p>`;
-    getSurahs().then((L) => {
-      const p = L.find((x) => x.number === d.number - 1), q = L.find((x) => x.number === d.number + 1);
-      $("#snav").innerHTML = (p ? `<a class="btn small ghost" href="#/surah/${p.number}">→ السورة السابقة: ${esc(p.name)}</a>` : "<span></span>") + (q ? `<a class="btn small" href="#/surah/${q.number}">السورة التالية: ${esc(q.name)} ←</a>` : "<span></span>");
-    }).catch(() => {});
-    const applyMz = () => { const m = $("#mushaf"); m.className = `mushaf t-${mz.theme} s-${mz.size}`; view.querySelectorAll(".tchip").forEach((c) => c.classList.toggle("on", c.dataset.t === mz.theme)); data.mushaf = mz; save(); };
-    view.querySelectorAll(".tchip").forEach((c) => (c.onclick = () => { mz.theme = c.dataset.t; applyMz(); }));
-    $("#szUp").onclick = () => { if (mz.size < 4) { mz.size++; applyMz(); } };
-    $("#szDn").onclick = () => { if (mz.size > 1) { mz.size--; applyMz(); } };
-    view.querySelectorAll(".n").forEach((el) => (el.onclick = () => {
-      const a = +el.dataset.a, k = d.number + ":" + a;
-      const i = data.bookmarks.findIndex((b) => b.n + ":" + b.a === k);
-      const txt = d.ayahs.find((x) => x.numberInSurah === a).text;
-      if (i >= 0) { data.bookmarks.splice(i, 1); el.classList.remove("mk"); toast("أُزيلت من المحفوظات"); }
-      else { data.bookmarks.push({ n: d.number, a, name: d.name, text: txt }); el.classList.add("mk"); toast("تم الحفظ"); }
-      save();
-    }));
-    // مكان الوقوف
-    if (!data.lastRead || data.lastRead.n !== d.number) { data.lastRead = { n: d.number, name: d.name, a: 1 }; save(); }
-    if (startAyah > 1) { const t = document.getElementById("a" + startAyah); if (t) t.scrollIntoView({ block: "center" }); }
-    let cur = 0, tmr;
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => { if (e.isIntersecting) { const a = +e.target.dataset.a; if (a > cur) cur = a; } });
-      clearTimeout(tmr);
-      tmr = setTimeout(() => {
-        if (cur && data.lastRead && (data.lastRead.n !== d.number || data.lastRead.a !== cur) && location.hash.startsWith("#/surah/" + d.number)) { data.lastRead = { n: d.number, name: d.name, a: cur }; save(); }
-      }, 1500);
-    }, { rootMargin: "0px 0px -55% 0px" });
-    view.querySelectorAll(".ay").forEach((el) => io.observe(el));
-  } catch { head("المصحف", true); view.innerHTML = '<p class="center">تعذر تحميل السورة.</p>'; }
+  let p = START[n - 1] || 1;
+  if (startAyah > 1) { try { p = (await api(`https://api.alquran.cloud/v1/ayah/${n}:${startAyah}`)).page; } catch {} }
+  history.replaceState(null, "", "#/page/" + p);
+  pageView(p);
+}
+
+function curAyah() {
+  if (!mp) return null;
+  if (mp.ay) { const x = mp.ay[mp.i]; return { n: mp.n, a: x.numberInSurah, page: x.page }; }
+  if (!mp.tm) return null;
+  const t = audio.currentTime * 1000; let c = null;
+  for (const x of mp.tm) { if (x.a > 0 && x.s <= t) c = x; else if (x.s > t) break; }
+  return c ? { n: mp.n, a: c.a, page: c.page } : null;
+}
+let lastCurKey = "";
+function syncCur() {
+  const c = curAyah();
+  document.querySelectorAll(".ay.cur").forEach((e) => e.classList.remove("cur"));
+  if (!c) return;
+  const el = document.getElementById(`y${c.n}_${c.a}`); if (el) el.classList.add("cur");
+  const k = c.n + ":" + c.a;
+  if (k !== lastCurKey) {
+    lastCurKey = k;
+    if (shownPage !== null && followPage === shownPage && c.page && c.page !== shownPage && location.hash.startsWith("#/page/")) { followPage = c.page; flipTo(c.page, c.page > shownPage ? 1 : -1, true); }
+  }
+}
+audio.addEventListener("timeupdate", syncCur);
+audio.addEventListener("play", syncCur);
+
+function flipTo(p, dir, keepFollow) {
+  p = Math.max(1, Math.min(604, p));
+  history.replaceState(null, "", "#/page/" + p);
+  flipDir = dir || 0;
+  pageView(p);
+}
+
+async function pageView(p) {
+  p = Math.max(1, Math.min(604, +p || 1));
+  view.classList.add("rd");
+  const mz = data.mushaf || { theme: "ivory", size: 2 };
+  const THEMES = [["ivory", "العاجي"], ["sepia", "الرقّ"], ["green", "الزمرّد"], ["night", "الليل"], ["royal", "الأزرق الملكي"], ["rose", "الوردي"]];
+  let ayahs;
+  if (!view.querySelector("#mushaf")) view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  try { ayahs = (await getPage(p)).ayahs; } catch { view.innerHTML = '<p class="center">تعذر تحميل الصفحة، تأكد من اتصالك بالإنترنت.</p>'; return; }
+  try { if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('20px "Amiri Quran"', "بسم الله"), document.fonts.load('20px "Amiri"', "بسم الله")]), new Promise((r) => setTimeout(r, 3500))]); } catch {}
+  if (!location.hash.startsWith("#/page/")) return;
+  shownPage = p;
+  getPage(p + 1).catch(() => {}); if (p > 1) getPage(p - 1).catch(() => {});
+  const first = ayahs[0];
+  head(first.surah.name, true);
+  const BSM = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+  const norm = (t) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/\u0671/g, "\u0627");
+  const marked = new Set(data.bookmarks.map((b) => b.n + ":" + b.a));
+  let body = "", open = false;
+  const names = [];
+  for (const a of ayahs) {
+    const sn = a.surah.number;
+    if (a.numberInSurah === 1) {
+      if (open) { body += "</div>"; open = false; }
+      body += `<div class="mhead"><span class="dm"></span><span class="mname">${esc(a.surah.name)}</span><span class="dm"></span></div>` + (sn !== 1 && sn !== 9 ? `<div class="bsm">${BSM}</div>` : "");
+    }
+    if (!open) { body += '<div class="mtext">'; open = true; }
+    let t = a.text;
+    if (a.numberInSurah === 1 && sn !== 1 && sn !== 9 && norm(t).startsWith("بسم")) t = t.split(" ").slice(4).join(" ");
+    body += `<span class="ay" id="y${sn}_${a.numberInSurah}" data-n="${sn}" data-a="${a.numberInSurah}">${esc(t)}<span class="n ${marked.has(sn + ":" + a.numberInSurah) ? "mk" : ""}" data-n="${sn}" data-a="${a.numberInSurah}">${AR(a.numberInSurah)}</span></span> `;
+    if (!names.includes(a.surah.name)) names.push(a.surah.name);
+  }
+  if (open) body += "</div>";
+  const tmode = data.mushafMode === "tafsir";
+  const sn0 = first.surah.number;
+  const rec = data.reciter || "mq-abdulbasit";
+  const anim = flipDir > 0 ? "fl-next" : flipDir < 0 ? "fl-prev" : "";
+  flipDir = 0;
+  view.innerHTML = `<div class="rdbar"><a class="btn small" href="#/listen/${esc(rec)}/${sn0}">استماع</a>
+      <button class="icon txt" id="bkCur">الآية الحالية</button>
+      <button class="icon txt" id="thBtn">السمات</button><button class="icon txt" id="mdBtn">${tmode ? "قراءة فقط" : "التفسير"}</button>
+      <button class="icon txt" id="szDn" aria-label="تصغير الخط">أ-</button><button class="icon txt" id="szUp" aria-label="تكبير الخط">أ+</button></div>
+    <div class="themes" id="themes" hidden>${THEMES.map((t) => `<button class="tchip t-${t[0]} ${mz.theme === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
+    <div class="mushaf t-${mz.theme} pg" id="mushaf"><div class="mframe ${anim}" id="mframe"><div class="mbody" id="mbody">${body}</div></div></div>
+    ${tmode ? `<div class="tafs" id="tafs"><div class="tabs"><button class="tab on" data-e="ar.muyassar">التفسير الميسر</button><button class="tab" data-e="ar.jalalayn">تفسير الجلالين</button></div><div class="tbody" id="tbody"><p class="mut center">جاري تحميل التفسير…</p></div></div>` : ""}<div class="pgfoot"><button class="btn small ghost" id="pgPrev">السابقة</button>
+      <div class="pgno"><b>${AR(p)}</b> / ${AR(604)}<br><small>الجزء ${AR(first.juz)} · ${esc(names.join("، "))}</small></div>
+      <button class="btn small" id="pgNext">التالية</button></div>
+    <div class="snav2"><a href="#/surah/${Math.max(1, sn0 - 1)}" class="mut">السورة السابقة</a><a href="#/surah/${Math.min(114, ayahs[ayahs.length - 1].surah.number + 1)}" class="mut">السورة التالية</a></div>`;
+  view.classList.toggle("tm", tmode);
+  $("#mdBtn").onclick = () => { data.mushafMode = tmode ? "read" : "tafsir"; save(); $("#mushaf"); pageView(p); };
+  if (tmode) {
+    let ed = "ar.muyassar", selA = null;
+    const tcache = pageView.tc || (pageView.tc = new Map());
+    const getT = (e) => { const k = e + p; if (!tcache.has(k)) tcache.set(k, api(`https://api.alquran.cloud/v1/page/${p}/${e}`).catch((x) => { tcache.delete(k); throw x; })); return tcache.get(k); };
+    const showT = async () => {
+      const tb = $("#tbody"); if (!tb) return;
+      try {
+        const d = await getT(ed);
+        if (shownPage !== p) return;
+        tb.innerHTML = d.ayahs.map((x) => `<div class="ti${selA === x.surah.number + "_" + x.numberInSurah ? " sel" : ""}" id="t${x.surah.number}_${x.numberInSurah}"><b>${esc(x.surah.name.replace(/^سُورَةُ\s*/, ""))} · ${AR(x.numberInSurah)}</b> ${esc(x.text)}</div>`).join("");
+        if (selA) { const t = document.getElementById("t" + selA); if (t) t.scrollIntoView({ block: "nearest" }); }
+      } catch { tb.innerHTML = '<p class="center">تعذّر تحميل التفسير، تأكد من اتصالك بالإنترنت.</p>'; }
+    };
+    view.querySelectorAll(".tab").forEach((b) => (b.onclick = () => { ed = b.dataset.e; view.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b)); showT(); }));
+    view.querySelectorAll(".ay").forEach((s) => (s.onclick = (e) => { if (e.target.closest(".n")) return; selA = s.dataset.n + "_" + s.dataset.a; view.querySelectorAll(".ay.pick").forEach((x) => x.classList.remove("pick")); s.classList.add("pick"); view.querySelectorAll(".ti.sel").forEach((x) => x.classList.remove("sel")); const t = document.getElementById("t" + selA); if (t) { t.classList.add("sel"); t.scrollIntoView({ block: "nearest" }); } }));
+    showT();
+  }
+  const mb = $("#mbody"), fr = $("#mframe");
+  const fit = () => {
+    let px = MAXPX[mz.size]; mb.style.fontSize = px + "px";
+    const avail = fr.clientHeight - 30;
+    while (px > 10 && mb.getBoundingClientRect().height > avail) { px -= 0.5; mb.style.fontSize = px + "px"; }
+  };
+  fit(); requestAnimationFrame(fit); [150, 500, 1200].forEach((ms) => setTimeout(() => { if (shownPage === p) fit(); }, ms)); if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('20px "Amiri Quran"', "بسم"), document.fonts.load('20px "Amiri"', "بسم")]).then(() => { if (shownPage === p) fit(); }).catch(() => {}); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); if (document.fonts) document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", fit);
+  const shrink = () => { const av = fr.clientHeight - 30; let px = parseFloat(mb.style.fontSize) || MAXPX[mz.size]; while (px > 10 && mb.getBoundingClientRect().height > av) { px -= 0.5; mb.style.fontSize = px + "px"; } };
+  let tries = 0; const iv = setInterval(() => { if (shownPage !== p || ++tries > 25) clearInterval(iv); else shrink(); }, 400);
+  const apply = () => { $("#mushaf").className = `mushaf t-${mz.theme} pg`; view.querySelectorAll(".tchip").forEach((c) => c.classList.toggle("on", c.dataset.t === mz.theme)); data.mushaf = mz; save(); fit(); };
+  view.querySelectorAll(".tchip").forEach((c) => (c.onclick = () => { mz.theme = c.dataset.t; apply(); }));
+  $("#thBtn").onclick = () => { const t = $("#themes"); t.hidden = !t.hidden; fit(); };
+  $("#szUp").onclick = () => { if (mz.size < 4) { mz.size++; apply(); } };
+  $("#szDn").onclick = () => { if (mz.size > 1) { mz.size--; apply(); } };
+  $("#pgNext").onclick = () => flipTo(p + 1, 1);
+  $("#pgPrev").onclick = () => flipTo(p - 1, -1);
+  $("#bkCur").hidden = !mp;
+  $("#bkCur").onclick = () => { const c = curAyah(); if (c && c.page) { followPage = c.page; flipTo(c.page, c.page >= p ? 1 : -1); } else toast("لا توجد آية قيد التلاوة"); };
+  view.querySelectorAll(".n").forEach((el) => (el.onclick = () => {
+    const n = +el.dataset.n, a = +el.dataset.a, k = n + ":" + a;
+    const i = data.bookmarks.findIndex((b) => b.n + ":" + b.a === k);
+    const ay = ayahs.find((x) => x.surah.number === n && x.numberInSurah === a);
+    if (i >= 0) { data.bookmarks.splice(i, 1); el.classList.remove("mk"); toast("أُزيلت من المحفوظات"); }
+    else { data.bookmarks.push({ n, a, name: ay.surah.name, text: ay.text }); el.classList.add("mk"); toast("تم الحفظ"); }
+    save();
+  }));
+  // التمرير بالسحب: من اليسار إلى اليمين = الصفحة التالية (كالمصحف)
+  const box = $("#mushaf"); let sx = 0, sy = 0;
+  box.ontouchstart = (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; };
+  box.ontouchend = (e) => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) flipTo(p + (dx > 0 ? 1 : -1), dx > 0 ? 1 : -1); };
+  window.onkeydown = (e) => { if (!location.hash.startsWith("#/page/")) return; if (e.key === "ArrowLeft") flipTo(p + 1, 1); else if (e.key === "ArrowRight") flipTo(p - 1, -1); };
+  // موضع التوقف حسب الصفحة
+  if (!data.lastRead || data.lastRead.p !== p) { data.lastRead = { n: first.surah.number, name: first.surah.name, a: first.numberInSurah, p }; save(); }
+  syncCur();
 }
 
 function reciters() {
@@ -361,44 +515,18 @@ function reciterSurahs(id) {
 async function listen(id, n) {
   head("استماع", true);
   view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
-  data.reciter = id; save(); stopAudio();
-  const base = reciterBase(id);
-  if (base) {
-    try {
-      const sl = await getSurahs(); const sd = sl.find((x) => x.number === n);
-      head(sd.name, true);
-      view.innerHTML = `<div class="player card orn"><div class="p-rec">${esc(reciterName(id))}</div><div class="p-sur">${esc(sd.name)}</div>
-        <audio id="pAud" controls preload="none" src="${base}${String(n).padStart(3, "0")}.mp3" style="width:100%;margin:14px 0"></audio>
-        <div class="p-ctl"><a class="btn small" href="#/listen/${id}/${Math.max(1, n - 1)}">السورة السابقة</a> <a class="btn small" href="#/listen/${id}/${Math.min(114, n + 1)}">السورة التالية</a></div>
-        <p><a class="link" href="#/surah/${n}">فتح السورة في المصحف</a> · <a class="link" href="#/reciters">تغيير القارئ</a></p></div>`;
-      const el = $("#pAud"); audio = el; el.onended = () => { if (n < 114) location.hash = `#/listen/${id}/${n + 1}`; };
-    } catch { view.innerHTML = '<p class="center">تعذّر تحميل التلاوة، تأكد من اتصالك بالإنترنت.</p>'; }
-    return;
-  }
+  data.reciter = id; save();
   try {
-    const d = await api(`https://api.alquran.cloud/v1/surah/${n}/${id}`);
-    head(d.name, true);
-    const ay = d.ayahs;
-    view.innerHTML = `<div class="player card orn">
-      <div class="p-rec">${esc(reciterName(id))}</div>
-      <div class="p-sur">${esc(d.name)}</div>
-      <div class="p-ayah" id="pAyah">—</div>
-      <div class="p-meta mut" id="pMeta"></div>
-      <div class="p-ctl"><button class="icon big" id="pPrev" aria-label="السابقة">السابقة</button><button class="icon big gold" id="pPlay" aria-label="تشغيل">تشغيل</button><button class="icon big" id="pNext" aria-label="التالية">التالية</button></div>
-      <a class="link" href="#/surah/${d.number}">فتح السورة في المصحف</a> · <a class="link" href="#/reciters">تغيير القارئ</a>
-    </div>`;
-    stopAudio();
-    audio = new Audio(); audioKey = id + n;
-    let i = 0;
-    const show = () => { $("#pAyah").textContent = ay[i].text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*(?=.)/, ""); $("#pMeta").textContent = "آية " + AR(ay[i].numberInSurah) + " من " + AR(ay.length); };
-    const load = (play) => { audio.src = ay[i].audio; show(); if (play) audio.play().catch(() => toast("اضغط زر التشغيل")); };
-    audio.onended = () => { if (i < ay.length - 1) { i++; load(true); } else { $("#pPlay").textContent = "تشغيل"; i = 0; load(false); } };
-    audio.onplay = () => ($("#pPlay") && ($("#pPlay").textContent = "إيقاف"));
-    audio.onpause = () => ($("#pPlay") && ($("#pPlay").textContent = "تشغيل"));
-    $("#pPlay").onclick = () => { if (!audio.src) load(false); audio.paused ? audio.play().catch(() => toast("تعذّر التشغيل")) : audio.pause(); };
-    $("#pNext").onclick = () => { if (i < ay.length - 1) { i++; const w = !audio.paused; load(w); } };
-    $("#pPrev").onclick = () => { if (i > 0) { i--; const w = !audio.paused; load(w); } };
-    load(false);
+    await playSurah(id, n);
+    const pg0 = mp.ay ? mp.ay[0].page : START[n - 1];
+    followPage = pg0; history.replaceState(null, "", "#/page/" + pg0); pageView(pg0); return;
+    const sd = mp.name;
+    view.innerHTML = `<div class="player card orn"><div class="p-rec">${esc(reciterName(id))}</div><div class="p-sur">${esc(sd)}</div>
+      ${mp.ay ? '<div class="p-ayah" id="pAyah">—</div>' : ""}
+      <p class="mut">يستمر التشغيل من الشريط السفلي أثناء تصفح بقية الصفحات.</p>
+      <div class="p-ctl"><a class="btn small" href="#/listen/${id}/${Math.max(1, n - 1)}">السورة السابقة</a> <a class="btn small" href="#/listen/${id}/${Math.min(114, n + 1)}">السورة التالية</a></div>
+      <p><a class="link" href="#/surah/${n}">فتح السورة في المصحف</a> · <a class="link" href="#/reciters">تغيير القارئ</a></p></div>`;
+    renderMini();
   } catch { view.innerHTML = '<p class="center">تعذّر تحميل التلاوة، تأكد من اتصالك بالإنترنت.</p>'; }
 }
 
@@ -420,10 +548,10 @@ function me() {
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
+  view.classList.remove("rd"); shownPage = null; window.onkeydown = null;
   const h = location.hash.replace(/^#/, "") || "/";
   const [, r, id, id2] = h.split("/");
-  document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && r === "surah") || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
-  if (r !== "listen") stopAudio();
+  document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && (r === "surah" || r === "page" || r === "qlist")) || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
   view.scrollTop = 0;
   if (!r) home();
   else if (r === "prayer") prayer();
@@ -431,7 +559,9 @@ function route() {
   else if (r === "adhkar") adhkar();
   else if (r === "tasbih") tasbih();
   else if (r === "quran") quran();
+  else if (r === "qlist") qlist(id);
   else if (r === "surah") surah(+id, +id2 || 1);
+  else if (r === "page") pageView(+id);
   else if (r === "reciters") reciters();
   else if (r === "reciter") reciterSurahs(id);
   else if (r === "listen") listen(id, +id2);
