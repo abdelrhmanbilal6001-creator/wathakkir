@@ -3,7 +3,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, updateProfile, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC1cSfe_bD4u_ILQotLe-dpx8NM-ubZVyE",
@@ -94,6 +94,7 @@ onAuthStateChanged(auth, async (u) => {
     const s = await getDoc(doc(db, "users", u.uid));
     if (s.exists()) data = { ...data, ...s.data() };
   } catch (e) { toast("تعذّر تحميل بياناتك، تأكد من قواعد قاعدة البيانات."); }
+  writeProfile(u);
   route();
 });
 
@@ -244,6 +245,7 @@ const ICONS = {
   plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
+  mic: '<rect x="23" y="6" width="18" height="32" rx="9" fill="url(#gGold)"/><path d="M14 30c0 11 8 17 18 17s18-6 18-17M32 47v10M22 57h20" fill="none" stroke="url(#gBlue)" stroke-width="4" stroke-linecap="round"/>',
   kh: '<circle cx="20" cy="22" r="8" fill="url(#gGold)"/><circle cx="44" cy="22" r="8" fill="url(#gGold)"/><path d="M6 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M30 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   lib: '<rect x="8" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><rect x="21" y="8" width="10" height="46" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="34" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><path d="M50 22v22M56 28v10" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
@@ -363,6 +365,8 @@ async function home() {
   <div class="grid">
     <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
     <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
+    <a class="tile" href="#/tasmee">${ic("mic")}<b>التسميع</b></a>
+    ${isAdmin() ? `<a class="tile" href="#/admin">${ic("kh")}<b>لوحة المشرف</b></a>` : ""}
     <a class="tile" href="#/khatma">${ic("kh")}<b>الختمة المشتركة</b></a>
     <a class="tile" href="#/reciters">${ic("reciters")}<b>القرّاء</b></a>
     <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
@@ -986,6 +990,152 @@ function khatmaDetail(code) {
   }, () => { view.innerHTML = `<p class="center">${KH_ERR}</p><p class="center"><a class="link" href="#/khatma">رجوع</a></p>`; });
 }
 
+/* ---------- المرحلة الخامسة: التسميع ---------- */
+const tnorm = (t) => String(t).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627").replace(/\u0649/g, "\u064A").replace(/\u0629/g, "\u0647").replace(/[^\u0621-\u064A]/g, "");
+function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 3; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+const wmatch = (w, e) => w === e || (e.length >= 4 && lev(w, e) <= 1) || (e.length >= 7 && lev(w, e) <= 2);
+const BASM = ["بسم", "الله", "الرحمن", "الرحيم"];
+async function tasmeeList() {
+  surahList((n) => "#/tasmee/" + n, "التسميع", '<div class="card"><p class="mut" style="margin:0">اختر السورة، ثم اقرأها من حفظك وسيُكتب ما تقرؤه، وتُنبَّه إن أخطأت أو تجاوزت آية.</p></div>');
+}
+async function tasmeeView(n) {
+  head("التسميع", true);
+  view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  let sd, sl;
+  try { sl = (await getSurahs()).find((x) => x.number === n); sd = await api(`https://api.alquran.cloud/v1/surah/${n}/quran-uthmani`); }
+  catch { view.innerHTML = '<p class="center">تعذّر تحميل نص السورة. افتح السورة مرة واحدة وأنت متصل ليُحفظ نصها للعمل دون اتصال.</p>'; return; }
+  const words = []; const ayStart = [];
+  sd.ayahs.forEach((a, i) => {
+    let t = a.text; if (i === 0 && n !== 1 && n !== 9) t = t.replace(/^\S+\s+\S+\s+\S+\s+\S+\s+/, "");
+    ayStart.push(words.length);
+    t.split(/\s+/).filter(Boolean).forEach((w) => { const k = tnorm(w); if (k) words.push({ a: i, t: w, k, s: 0 }); });
+  });
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let mode = SR ? "voice" : "self", p = 0, active = false, rec = null, miss = 0, mm = 0, idle = 0, idleT = null, cons = {}, wrong = 0, skipped = 0, started = false, okRun = 0;
+  const render = () => {
+    let h = "";
+    sd.ayahs.forEach((a, i) => {
+      const ws = words.map((w, j) => [w, j]).filter(([w]) => w.a === i);
+      h += `<div class="tsa"><span class="num">${AR(i + 1)}</span><span class="tsw">${ws.map(([w]) => w.s ? `<span class="${w.s === 1 ? "ok" : w.s === 2 ? "bad" : "skp"}">${esc(w.t)}</span>` : "").join(" ")}</span></div>`;
+    });
+    $("#tsText").innerHTML = h;
+  };
+  const say = (t, cls) => { const m = $("#tsMsg"); m.textContent = t; m.className = "tsmsg " + (cls || ""); };
+  const finish = () => {
+    stop(); const ok = words.filter((w) => w.s === 1).length;
+    data.tasmee = data.tasmee || {}; data.tasmee[n] = { d: new Date().toISOString().slice(0, 10), ok, wrong, skipped, total: words.length }; save();
+    say(`أتممتَ السورة، تقبّل الله منك. الصحيح ${AR(ok)} من ${AR(words.length)} · الأخطاء ${AR(wrong)} · المتجاوز ${AR(skipped)}`, "good");
+  };
+  const hint = (full) => { if (p >= words.length) return; const w = words[p]; say(full ? `الكلمة التالية: «${w.t}»` : `تلميح: الكلمة التالية تبدأ بـ «${[...w.k].slice(0, 2).join("")}…»`, "hint"); };
+  const resetIdle = () => { idle = 0; };
+  const apply = (w, fin) => {
+    const k = tnorm(w); if (!k || p >= words.length) return true;
+    if (!started && p === 0 && n !== 1 && n !== 9 && BASM.some((b) => wmatch(k, b))) return true;
+    started = true;
+    const e = words[p].k;
+    if (wmatch(k, e)) { words[p].s = 1; p++; miss = 0; mm = 0; resetIdle(); if (!$("#tsMsg").classList.contains("warn") || ++okRun > 6) { say("أحسنت، تابع…", ""); okRun = 0; } return true; }
+    if (p + 1 < words.length && k === e + words[p + 1].k) { words[p].s = 1; words[p + 1].s = 1; p += 2; miss = 0; resetIdle(); return true; }
+    if (!fin) return false;
+    for (let d = 1; d <= 4 && p + d < words.length; d++) {
+      if (wmatch(k, words[p + d].k) && (d > 1 || k.length >= 3)) {
+        const a0 = words[p].a, a1 = words[p + d].a;
+        for (let j = p; j < p + d; j++) { words[j].s = 3; skipped++; }
+        words[p + d].s = 1; p += d + 1; miss = 0; resetIdle();
+        say(a1 > a0 ? `تجاوزتَ بقية الآية ${AR(a0 + 1)}، راجعها` : `تجاوزتَ ${AR(d)} من الكلمات، راجع الآية ${AR(a0 + 1)}`, "warn"); return true;
+      }
+    }
+    for (let ai = words[p].a + 1; ai <= words[p].a + 3 && ai < ayStart.length; ai++) {
+      if (k.length >= 3 && wmatch(k, words[ayStart[ai]].k)) {
+        for (let j = p; j < ayStart[ai]; j++) { words[j].s = 3; skipped++; }
+        words[ayStart[ai]].s = 1; say(`تجاوزتَ إلى الآية ${AR(ai + 1)}. راجع ما قبلها`, "warn"); p = ayStart[ai] + 1; miss = 0; resetIdle(); return true;
+      }
+    }
+    miss++; mm++;
+    if (p === 0 && mm >= 3) { say("يبدو أنك تقرأ سورة غير التي اخترتها، أو أن الصوت غير واضح.", "warn"); return true; }
+    if (miss >= 2) { words[p].s = 2; wrong++; p++; miss = 0; say(`خطأ في الكلمة «${words[p - 1].t}». تابع من بعدها.`, "warn"); }
+    else say("لم أتبيّن الكلمة المطلوبة، أعدها أو تابع.", "warn");
+    return true;
+  };
+  const onResult = (ev) => {
+    let interim = "";
+    for (let i = 0; i < ev.results.length; i++) {
+      const r = ev.results[i], ws = r[0].transcript.trim().split(/\s+/).filter(Boolean);
+      let c = cons[i] || 0;
+      if (r.isFinal) { for (; c < ws.length; c++) apply(ws[c], true); }
+      else { for (; c < ws.length; c++) { if (!apply(ws[c], false)) break; } interim = ws.slice(c).join(" "); }
+      cons[i] = c;
+    }
+    $("#tsHear").textContent = interim ? "أسمع: " + interim : "";
+    render(); if (p >= words.length) finish();
+  };
+  const startRec = () => {
+    rec = new SR(); rec.lang = "ar-SA"; rec.continuous = true; rec.interimResults = true; cons = {};
+    rec.onresult = onResult;
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { say("لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات الموقع في المتصفح.", "warn"); stop(); }
+      else if (e.error === "network") { say("التعرّف على الصوت يحتاج إلى الإنترنت في هذا المتصفح. استخدم «التسميع الذاتي» عند عدم الاتصال.", "warn"); stop(); }
+      else if (e.error === "audio-capture") { say("لا يوجد ميكروفون متاح.", "warn"); stop(); }
+    };
+    rec.onend = () => { if (active) setTimeout(() => { if (active) { try { startRec(); } catch {} } }, 200); };
+    rec.start();
+  };
+  const stop = () => { active = false; clearInterval(idleT); try { rec && rec.stop(); } catch {} const b = $("#tsMic"); if (b) b.textContent = "ابدأ التسميع"; };
+  const bind = () => {
+    $("#tsMode").onclick = () => { stop(); mode = mode === "voice" ? "self" : "voice"; draw(); };
+    const mic = $("#tsMic"); if (mic) mic.onclick = () => {
+      if (active) { stop(); say("تمّ الإيقاف.", ""); return; }
+      active = true; idle = 0; mic.textContent = "إيقاف"; say("اقرأ الآن…", "");
+      try { startRec(); } catch { say("تعذّر تشغيل الميكروفون.", "warn"); stop(); }
+      idleT = setInterval(() => { idle++; if (idle === 7) hint(false); else if (idle === 14) hint(true); }, 1000);
+    };
+  };
+  const draw = () => {
+    kStop();
+    view.innerHTML = `<div class="card center"><b style="color:var(--gold);font-size:20px">${esc(sl.name)}</b>
+      <p class="mut" style="margin:6px 0">${AR(sl.numberOfAyahs)} آية · ${mode === "voice" ? "وضع القراءة بالصوت" : "وضع التسميع الذاتي"}</p>
+      ${mode === "voice" ? `<p class="mut" style="font-size:13px;margin:0 0 8px">${SR ? "يحتاج هذا الوضع إلى الإنترنت في متصفح أندرويد، ودقّته على الآيات تقريبية." : "متصفحك لا يدعم التعرّف على الصوت، استخدم التسميع الذاتي."}</p><div class="p-ctl">${SR ? '<button class="btn" id="tsMic">ابدأ التسميع</button>' : ""}<button class="btn small ghost" id="tsMode">التسميع الذاتي</button></div><p id="tsHear" class="mut" style="margin:8px 0 0;min-height:20px"></p>` : `<p class="mut" style="font-size:13px;margin:0 0 8px">يعمل دون اتصال بعد فتح السورة مرة. اقرأ الآية من حفظك ثم أظهرها وقيّم نفسك.</p><div class="p-ctl"><button class="btn small ghost" id="tsMode">القراءة بالصوت</button></div>`}
+      <p id="tsMsg" class="tsmsg"></p></div><div class="card" id="tsText"></div>`;
+    if (mode === "voice") { render(); bind(); } else selfDraw();
+    if (mode !== "voice") $("#tsMode").onclick = () => { mode = "voice"; draw(); };
+  };
+  const selfDraw = () => {
+    const st = {}; let ok = 0, no = 0;
+    const box = $("#tsText");
+    const paint = () => {
+      box.innerHTML = sd.ayahs.map((a, i) => {
+        let t = a.text; if (i === 0 && n !== 1 && n !== 9) t = t.replace(/^\S+\s+\S+\s+\S+\s+\S+\s+/, "");
+        const s = st[i];
+        return `<div class="tsa"><span class="num">${AR(i + 1)}</span><span class="tsw">${s ? `<span class="${s === 2 ? "ok" : s === 3 ? "bad" : ""}">${esc(t)}</span>` : ""}</span>` +
+          (!s ? `<button class="btn small ghost" data-s="1" data-i="${i}">أظهر</button>` : s === 1 ? `<button class="btn small" data-s="2" data-i="${i}">أصبتُ</button><button class="btn small ghost" data-s="3" data-i="${i}">أخطأتُ</button>` : "") + "</div>";
+      }).join("") + (Object.keys(st).length === sd.ayahs.length && Object.values(st).every((v) => v > 1) ? `<p class="center tsmsg good">أتممتَ السورة · أصبتَ في ${AR(ok)} وأخطأتَ في ${AR(no)}. تقبّل الله منك.</p>` : "");
+      box.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { const v = +b.dataset.s; st[b.dataset.i] = v; ok = Object.values(st).filter((x) => x === 2).length; no = Object.values(st).filter((x) => x === 3).length; paint(); }));
+    };
+    paint();
+  };
+  draw();
+}
+
+/* ---------- لوحة المشرف ---------- */
+const ADMIN_EMAIL = "abdelrhmanbilal601@gmail.com";
+const isAdmin = () => !!(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL);
+async function writeProfile(u) {
+  try { await setDoc(doc(db, "profiles", u.uid), { email: u.email || "", name: u.displayName || "", joined: (u.metadata && u.metadata.creationTime) || "", seen: new Date().toISOString() }); } catch {}
+}
+async function adminView() {
+  if (!isAdmin()) { location.hash = "#/"; return; }
+  head("لوحة المشرف", true);
+  view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  let rows;
+  try { rows = (await getDocs(collection(db, "profiles"))).docs.map((d) => d.data()); }
+  catch { view.innerHTML = '<p class="center">تعذّر تحميل المستخدمين. تأكد من نشر قواعد قاعدة البيانات الجديدة.</p>'; return; }
+  const ts = (x) => { const t = Date.parse(x.joined || x.seen || ""); return isNaN(t) ? 0 : t; };
+  rows.sort((a, b) => ts(b) - ts(a));
+  const fd = (s) => { const t = Date.parse(s || ""); return isNaN(t) ? "—" : AR(new Date(t).toLocaleDateString("en-GB")); };
+  view.innerHTML = `<div class="card center"><b style="color:var(--gold);font-size:34px">${AR(rows.length)}</b><p class="mut" style="margin:4px 0 0">مستخدم مسجّل</p>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">تظهر هنا البريد وتاريخ التسجيل وآخر دخول. كلمات المرور لا يمكن عرضها لأن فايربيز لا يخزّنها بصيغة مقروءة.</p></div>
+    <div class="list">${rows.map((r, i) => `<div class="row"><span class="num">${AR(i + 1)}</span><span class="grow"><b dir="ltr" style="display:block;text-align:right">${esc(r.email || "—")}</b><small class="mut">${esc(r.name || "بلا اسم")} · سجّل ${fd(r.joined)} · آخر دخول ${fd(r.seen)}</small></span></div>`).join("")}</div>`;
+}
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
@@ -1005,6 +1155,8 @@ function route() {
   else if (r === "page") pageView(+id);
   else if (r === "names") namesView();
   else if (r === "library") libraryView();
+  else if (r === "admin") adminView();
+  else if (r === "tasmee") { id ? tasmeeView(+id) : tasmeeList(); }
   else if (r === "khatma") { id ? khatmaDetail(id) : khatmaView(); }
   else if (r === "adk") adkSet(id);
   else if (r === "challenges") challengesView();
