@@ -289,7 +289,7 @@ function dates() {
   const now = new Date();
   const g = new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
   const h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-arab", { day: "numeric", month: "long", year: "numeric" }).format(now);
-  return { g, h: h.replace(/\s*هـ\s*$/, "") };
+  return { g, h };
 }
 function nextPrayer(tm) {
   const now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
@@ -359,39 +359,50 @@ $("#miSeek").oninput = (e) => { if (!mp || mp.ay || !audio.duration) return; aud
 function head(title, back) { $("#title").textContent = title; $("#backBtn").hidden = !back; }
 $("#backBtn").onclick = () => history.back();
 
-const MED = (n, sz = 30) => `<span class="med">${ic(n, sz)}</span>`;
 async function home() {
   head("وَذَكِّرْ", false);
   const d = dates();
   const name = user.displayName ? " " + esc(user.displayName) : "";
   const lr = data.lastRead;
-  const hijri = esc(d.h) + " هـ", greg = esc(d.g);
   view.innerHTML = `
-  <div class="hm">
-  <div class="hm-top"><div class="g1">السلام عليكم${name}</div><div class="hm-date">${hijri} · ${greg}</div></div>
-  <section class="card hm-next"><div class="lbl">الصلاة القادمة</div><div class="np"><b id="npName">…</b><span id="npTime"></span></div><div class="mut" id="npLeft"></div><a class="lnk" href="#/prayer">كل المواقيت ‹</a></section>
-  <section class="card hm-read">
-    ${MED("quran", 34)}
-    <div class="hm-rt"><b>أكمل من حيث توقفت</b>${lr ? `<span>سورة ${esc(lr.name.replace(/^سُورَةُ\s*/, ""))}، آية ${AR(lr.a || 1)}</span>` : `<span>لم تبدأ القراءة بعد</span>`}</div>
-    <a class="gbtn" href="${lr ? (lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)) : "#/quran"}">${lr ? "متابعة" : "ابدأ"}</a>
+  <div class="greet"><div class="g1">السلام عليكم${name}</div><div class="g2">وذكّر فإن الذكرى تنفع المؤمنين</div></div>
+  <div class="dates"><div>التاريخ الهجري: ${esc(d.h)} هـ</div><div>التاريخ الميلادي: ${esc(d.g)} م</div><div id="nextLine" class="nl">…</div></div>
+  <section class="hero orn">
+    <div class="hero-txt">
+      <h2>أكمل من حيث توقفت</h2>
+      ${lr ? `<div class="hero-sub">توقفت عند سورة <b>${esc(lr.name.replace(/^سُورَةُ\s*/, ""))}</b></div><div class="hero-sub">آية <b>${AR(lr.a || 1)}</b></div>` : `<div class="hero-sub">لم تبدأ القراءة بعد، ابدأ من أول سورة.</div>`}
+      <a class="hero-btn" href="${lr ? (lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)) : "#/quran"}">${lr ? "متابعة" : "ابدأ القراءة"}</a>
+    </div>
+    <div class="hero-art">${ic("quran", 96)}</div>
   </section>
   ${adkBanner()}
-  <a class="card hm-name" href="#/names"><span class="lbl">اسم الله لليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
-  <h3 class="sec">الوصول السريع</h3>
-  <div class="qgrid">
-    <a class="qt" href="#/adhkar">${MED("adhkar", 30)}<b>الأذكار</b></a>
-    <a class="qt" href="#/tasbih">${MED("tasbih", 30)}<b>السبحة</b></a>
-    <a class="qt" href="#/hlib">${MED("hb", 30)}<b>المكتبة الإسلامية</b></a>
-    <a class="qt" href="#/khatma">${MED("kh", 30)}<b>الختمة المشتركة</b></a>
-  </div>
-  <a class="all" href="#/menu">كل الأقسام ‹</a>
+  <a class="card name-mini" href="#/names"><span class="nh-l">اسم اليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
+  <h3 class="sec">أنوار الإيمان بين يديك</h3>
+  <div class="grid">
+    <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
+    <a class="tile" href="#/hlib">${ic("hb")}<b>المكتبة الإسلامية</b></a>
+    <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
+    <a class="tile" href="#/tasmee">${ic("mic")}<b>التسميع</b></a>
+    ${isAdmin() ? `<a class="tile" href="#/admin">${ic("kh")}<b>لوحة المشرف</b></a>` : ""}
+    <a class="tile" href="#/khatma">${ic("kh")}<b>الختمة المشتركة</b></a>
+    <a class="tile" href="#/reciters">${ic("reciters")}<b>القرّاء</b></a>
+    <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
+    <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
+    <a class="tile" href="#/qibla">${ic("qibla")}<b>القبلة</b></a>
+    <a class="tile" href="#/challenges">${ic("chal")}<b>التحديات</b></a>
+    <a class="tile" href="#/plog">${ic("plog")}<b>سجل الصلاة</b></a>
+    <a class="tile" href="#/names">${ic("names")}<b>أسماء الله الحسنى</b></a>
+    <a class="tile" href="#/tasbih">${ic("tasbih")}<b>السبحة</b><span class="s">${AR(data.tasbih.total || 0)}</span></a>
+    <a class="tile" href="#/bookmarks">${ic("bookmarks")}<b>المحفوظات</b><span class="s">${AR(data.bookmarks.length)} آية</span></a>
+    <a class="tile" href="#/me">${ic("me")}<b>حسابي</b></a>
   </div>`;
   try {
     const p = await getPos();
     const t = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=${p.m}`);
     const n = nextPrayer(t.timings);
-    if ($("#npName")) { $("#npName").textContent = n.ar; $("#npTime").textContent = to12(n.time); $("#npLeft").textContent = "بعد " + durText(n.diff) + (p.def ? " (بتوقيت القاهرة)" : ""); }
-  } catch { if ($("#npName")) { $("#npName").textContent = "المواقيت"; $("#npLeft").textContent = "تعذّر التحميل، اضغط كل المواقيت."; } }
+    const el = $("#nextLine");
+    if (el) el.textContent = `الصلاة القادمة: ${n.ar} ${to12(n.time)} (بعد ${durText(n.diff)})` + (p.def ? " (بتوقيت القاهرة)" : "");
+  } catch { const el = $("#nextLine"); if (el) el.textContent = ""; }
 }
 
 async function prayer() {
@@ -1364,15 +1375,13 @@ function sheet(title, html, extra) {
 function menuView() {
   head("القائمة", false);
   const night = (data.ui || {}).night !== false;
-  const link = (icn, t, href) => `<a class="mrow" href="${href}">${MED(icn, 26)}<span class="grow">${t}</span><span class="mchev">‹</span></a>`;
-  const row = (id, ic2, t, tail) => `<button class="mrow" id="${id}"><span class="med sm">${mi(ic2)}</span><span class="grow">${t}</span>${tail || '<span class="mchev">‹</span>'}</button>`;
-  const sec = (t, rows) => `<h3 class="sec">${t}</h3><div class="list">${rows}</div>`;
-  view.innerHTML = `<div class="hm">
-    ${sec("القرآن الكريم", link("quran", "المصحف", "#/quran") + link("reciters", "القرّاء", "#/reciters") + link("lib", "المكتبة الصوتية", "#/library") + link("mic", "التسميع", "#/tasmee") + link("kh", "الختمة المشتركة", "#/khatma") + link("bookmarks", "المحفوظات", "#/bookmarks"))}
-    ${sec("العبادة اليومية", link("prayer", "مواقيت الصلاة والأذان", "#/prayer") + link("qibla", "القبلة", "#/qibla") + link("adhkar", "الأذكار", "#/adhkar") + link("tasbih", "السبحة", "#/tasbih") + link("plog", "سجل الصلاة", "#/plog") + link("chal", "التحديات", "#/challenges"))}
-    ${sec("المعرفة", link("hb", "المكتبة الإسلامية", "#/hlib") + link("names", "أسماء الله الحسنى", "#/names") + (isAdmin() ? link("kh", "لوحة المشرف", "#/admin") : ""))}
-    ${sec("الإعدادات والمزيد", row("mBm", "bm", "الانتقال إلى العلامة") + row("mNight", "moon", "الوضع الليلي", `<span class="sw ${night ? "on" : ""}" id="mSw"><i></i></span>`) + row("mDev", "team", "عن المطورين") + row("mCon", "mail", "تواصل معنا") + row("mShare", "share", "شارك تؤجر"))}
-  </div>`;
+  const row = (id, ic2, t, tail) => `<button class="mrow" id="${id}">${mi(ic2)}<span class="grow">${t}</span>${tail || '<span class="mchev">‹</span>'}</button>`;
+  view.innerHTML = `<div class="list">
+    ${row("mBm", "bm", "الانتقال إلى العلامة")}
+    ${row("mNight", "moon", "الوضع الليلي", `<span class="sw ${night ? "on" : ""}" id="mSw"><i></i></span>`)}
+    ${row("mDev", "team", "عن المطورين")}
+    ${row("mCon", "mail", "تواصل معنا")}
+    ${row("mShare", "share", "شارك تؤجر")}</div>`;
   $("#mBm").onclick = () => { const lr = data.lastRead; if (!lr) return toast("لم تبدأ القراءة بعد."); location.hash = lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1); };
   $("#mNight").onclick = () => { data.ui = data.ui || {}; data.ui.night = data.ui.night === false; applyNight(); $("#mSw").classList.toggle("on", data.ui.night !== false); save(); };
   $("#mDev").onclick = () => sheet("عن المطورين", `<div class="dev"><img class="devimg" alt="" src="data:image/jpeg;base64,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"><b class="devn" dir="ltr">Abdulrahman Bilal</b><span class="mut" dir="ltr">Programmer and web and application developer</span><a class="link" dir="ltr" href="mailto:abdelrhmanbilal601@gmail.com">abdelrhmanbilal601@gmail.com</a></div>`);
