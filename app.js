@@ -349,7 +349,7 @@ async function home() {
   const name = user.displayName ? " " + esc(user.displayName) : "";
   const lr = data.lastRead;
   view.innerHTML = `
-  <div class="greet"><div class="g1">السلام عليكم${name} 👋</div><div class="g2">وذكّر فإن الذكرى تنفع المؤمنين</div></div>
+  <div class="greet"><div class="g1">السلام عليكم${name}</div><div class="g2">وذكّر فإن الذكرى تنفع المؤمنين</div></div>
   <div class="dates"><div>التاريخ الهجري: ${esc(d.h)} هـ</div><div>التاريخ الميلادي: ${esc(d.g)} م</div><div id="nextLine" class="nl">…</div></div>
   <section class="hero orn">
     <div class="hero-txt">
