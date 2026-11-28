@@ -130,3 +130,45 @@ html,body{height:100%;overflow:hidden}
 .view::-webkit-scrollbar{width:6px}.view::-webkit-scrollbar-thumb{background:#c9a95a;border-radius:3px}.view::-webkit-scrollbar-track{background:#0b1f3f}
 
 .snav{display:flex;gap:10px;justify-content:space-between;margin:14px 0}.snav a{flex:1;text-align:center;text-decoration:none;padding:12px 8px;line-height:1.5}
+
+.mini{flex:none;background:linear-gradient(180deg,var(--n2),var(--n1));border-top:1px solid var(--gold2);padding:6px 12px 8px;display:flex;flex-direction:column;gap:4px}
+.mi-t{color:var(--gold);font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-s{width:100%;accent-color:#e6c97a;direction:rtl}
+.mi-c{display:flex;gap:6px;justify-content:center}
+.mi-b{flex:1;border-radius:16px;border:1px solid var(--gold2);background:transparent;color:var(--gold);font:inherit;font-size:13px;padding:7px 4px;cursor:pointer}
+.mi-b.gold{background:linear-gradient(180deg,#f3dc95,#c9a95a);color:#0b1f3f;font-weight:700}
+
+.view.rd{display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:6px 10px}
+.rdbar{display:flex;gap:6px;align-items:center;justify-content:space-between;flex:none}
+.rdbar .icon.txt{height:38px;min-width:0;font-size:13px;padding:0 10px}
+.rdbar .btn.small{padding:8px 14px;font-size:14px}
+.rd .themes{flex:none;padding-bottom:4px}
+.mushaf.pg{flex:1 1 auto;min-height:0;display:flex;padding:6px;border-radius:14px}
+.mushaf.pg .mframe{flex:1;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:8px 10px;touch-action:pan-y}
+.mushaf.pg .mbody{flex:none}
+.mushaf.pg .mtext{line-height:1.95;font-size:inherit}
+.mushaf.pg .mhead{padding:3px 10px;margin:6px 0}
+.mushaf.pg .mname{font-size:1.15em}
+.mushaf.pg .bsm{font-size:1em;margin:4px 0 6px}
+.mushaf.pg .mtext,.mushaf.pg .bsm{font-family:"Amiri Quran","Amiri",serif}
+.pgfoot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pgfoot .btn{min-width:84px;text-align:center}
+.pgno{text-align:center;color:var(--gold);font-size:15px;line-height:1.4}.pgno small{color:var(--mut);font-size:11px}
+.snav2{flex:none;display:flex;justify-content:space-between;font-size:12px}.snav2 a{color:var(--mut);text-decoration:none;padding:2px 6px}
+.ay.cur{background:color-mix(in srgb,var(--ac) 30%,transparent);box-shadow:0 0 12px 3px color-mix(in srgb,var(--ac) 55%,transparent);border-radius:8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.fl-next{animation:fln .28s ease-out}.fl-prev{animation:flp .28s ease-out}
+@keyframes fln{from{opacity:.2;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes flp{from{opacity:.2;transform:translateX(40px)}to{opacity:1;transform:none}}
+
+.modes{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.mode{display:flex;flex-direction:column;gap:6px;text-decoration:none;padding:20px 16px;border-radius:20px;border:1px solid var(--gold2);background:linear-gradient(160deg,var(--n3),var(--n1));box-shadow:0 8px 20px #0007,inset 0 0 0 4px #0b1f3f,inset 0 0 0 5px #c9a95a55;text-align:center}
+.mode-t{color:var(--gold);font-size:22px}.mode-d{color:#dfe7f7;font-size:15px;line-height:1.7}
+.tafs{flex:0 0 34%;min-height:0;display:flex;flex-direction:column;border:1px solid var(--gold2);border-radius:12px;background:var(--n1);overflow:hidden}
+.tabs{display:flex;flex:none}.tab{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--mut);font:inherit;font-size:14px;padding:8px 4px;cursor:pointer}.tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+.tbody{flex:1;overflow-y:auto;padding:8px 12px;font-size:15px;line-height:1.9}
+.ti{padding:6px 8px;border-radius:8px;margin-bottom:4px}.ti b{color:var(--gold);font-size:13px}.ti.sel{background:#1a418088;outline:1px solid var(--gold2)}
+.ay.pick{text-decoration:underline;text-decoration-color:var(--ac);text-underline-offset:6px}
+.view.rd.tm .mushaf.pg{flex:1 1 0}
+.tab{background:transparent!important;border-radius:0!important;box-shadow:none!important}.tab.on{background:#1a418066!important}
+.tbody{font-size:14.5px}
+.mini{padding:4px 10px 5px;gap:1px}.mi-t{font-size:13px}.mi-s{height:14px;margin:2px 0}.mi-b{padding:5px 2px;font-size:12.5px;border-radius:14px}
