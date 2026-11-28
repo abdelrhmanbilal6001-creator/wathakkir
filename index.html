@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0a3321">
+<meta name="theme-color" content="#0a1a36">
 <title>وَذَكِّرْ</title>
 <meta name="description" content="وذكّر: القرآن والأذكار ومواقيت الصلاة والقبلة والسبحة في مكان واحد.">
 <link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e6c97a"/><stop offset="1" stop-color="#b8892f"/></linearGradient>
+<linearGradient id="gGold2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc92"/><stop offset="1" stop-color="#9c7425"/></linearGradient>
+<linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a74c9"/><stop offset="1" stop-color="#16346b"/></linearGradient>
+</defs></svg>
 <div id="toast" class="toast" hidden></div>
 
 <!-- Auth screen -->
@@ -20,8 +26,8 @@
       <button type="button" id="tabSignup" class="tab">حساب جديد</button>
     </div>
     <label id="nameRow" hidden>الاسم<input id="name" type="text" autocomplete="name" placeholder="اسمك"></label>
-    <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" autocomplete="email" placeholder="you@example.com"></label>
-    <label>كلمة المرور<input id="pass" type="password" dir="ltr" autocomplete="current-password" placeholder="٦ حروف على الأقل"></label>
+    <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" autocomplete="email" placeholder="اكتب بريدك الإلكتروني"></label>
+    <label>كلمة المرور<input id="pass" type="password" dir="ltr" autocomplete="current-password" placeholder="ستة أحرف على الأقل"></label>
     <button id="submitBtn" class="btn" type="submit">دخول</button>
     <button id="googleBtn" class="btn ghost" type="button">الدخول بحساب جوجل</button>
     <button id="resetBtn" class="link" type="button">نسيت كلمة المرور؟</button>
@@ -34,13 +40,14 @@
   <header class="top">
     <button id="backBtn" class="icon" aria-label="رجوع" hidden>→</button>
     <div id="title" class="top-title">وَذَكِّرْ</div>
-    <button id="logoutBtn" class="icon" aria-label="خروج" title="خروج">⎋</button>
+    <button id="logoutBtn" class="icon txt" aria-label="تسجيل الخروج">خروج</button>
   </header>
   <main id="view" class="view"></main>
   <nav class="bar">
     <a href="#/" data-r="home">الرئيسية</a>
+    <a href="#/quran" data-r="quran">المصحف</a>
+    <a href="#/reciters" data-r="reciters">القرّاء</a>
     <a href="#/prayer" data-r="prayer">الصلاة</a>
-    <a href="#/tasbih" data-r="tasbih">السبحة</a>
     <a href="#/me" data-r="me">حسابي</a>
   </nav>
 </div>
