@@ -44,7 +44,7 @@ h3.sec{font-size:20px}
 /* home */
 .greet .g1{font-size:26px;color:var(--gold);line-height:1.4}.greet .g2{color:var(--mut);font-size:15px}
 .dates{display:flex;flex-direction:column;gap:2px;margin:10px 0 14px;font-size:16px}
-.orn{width:12px;height:12px;background:var(--fr);transform:rotate(45deg);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fr) 30%,transparent)}
+.orn{background:linear-gradient(160deg,var(--n3),var(--n1)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M30 4l7 16 16 7-16 7-7 16-7-16-16-7 16-7z' fill='none' stroke='%23e6c97a' stroke-opacity='.14'/%3E%3C/svg%3E");background-blend-mode:normal}
 .hero{display:flex;align-items:center;gap:10px;border-radius:24px;border:1px solid var(--gold2);padding:18px;box-shadow:0 10px 26px #0007,inset 0 0 0 4px #0b1f3f,inset 0 0 0 5px #c9a95a55}
 .hero-txt{flex:1}.hero h2{margin:0 0 4px;font-size:24px;color:var(--gold)}
 .hero-sub{color:#dfe7f7;font-size:17px;line-height:1.6}.hero-sub b{color:var(--gold)}
@@ -101,7 +101,6 @@ h3.sec{font-size:20px}
 .mframe{border:2px solid var(--fr);border-radius:12px;padding:16px 14px;outline:1px solid var(--fr);outline-offset:-7px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
 .mhead{display:flex;align-items:center;justify-content:center;gap:12px;border:2px solid var(--fr);border-radius:10px;padding:6px 10px;margin-bottom:6px;background:color-mix(in srgb,var(--fr) 16%,transparent)}
 .mname{font-family:"Amiri Quran","Amiri",serif;font-size:24px;color:var(--ac)}
-.orn{width:12px;height:12px;background:var(--fr);transform:rotate(45deg);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fr) 30%,transparent)}
 .mmeta{text-align:center;font-size:13px;opacity:.75;margin-bottom:8px}
 .mushaf .bsm{text-align:center;font-family:"Amiri Quran","Amiri",serif;font-size:22px;color:var(--ac);margin:8px 0 10px;padding:0}
 .mtext{font-family:"Amiri Quran","Amiri","Noto Naskh Arabic",serif;line-height:2.15;text-align:justify;text-justify:inter-word;word-spacing:1px;hyphens:none}
@@ -120,3 +119,5 @@ h3.sec{font-size:20px}
 .t-royal.mushaf{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M24 2l8 14 14 8-14 8-8 14-8-14-14-8 14-8z' fill='none' stroke='%23f0d98c' stroke-opacity='.16'/%3E%3C/svg%3E")}
 .t-sepia.mushaf{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 20h40M20 0v40' stroke='%237a4a14' stroke-opacity='.08'/%3E%3C/svg%3E")}
 .t-rose.mushaf{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M20 6c6 6 6 22 0 28-6-6-6-22 0-28z' fill='none' stroke='%23a03a52' stroke-opacity='.14'/%3E%3C/svg%3E")}
+
+.dm{width:12px;height:12px;background:var(--fr);transform:rotate(45deg);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fr) 30%,transparent)}
