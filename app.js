@@ -239,16 +239,16 @@ const ICONS = {
   quran: '<path d="M32 18c-6-4-14-5-22-3v30c8-2 16-1 22 3z" fill="url(#gGold)"/><path d="M32 18c6-4 14-5 22-3v30c-8-2-16-1-22 3z" fill="url(#gGold2)"/><path d="M32 18v30" stroke="#8a6a1f" stroke-width="2"/><path d="M14 22c5-1 10 0 14 2M14 30c5-1 10 0 14 2M50 22c-5-1-10 0-14 2M50 30c-5-1-10 0-14 2" stroke="#fff8" stroke-width="2" fill="none" stroke-linecap="round"/>',
   reciters: '<path d="M12 38V32a20 20 0 0 1 40 0v6" fill="none" stroke="url(#gGold)" stroke-width="5" stroke-linecap="round"/><rect x="8" y="36" width="12" height="18" rx="6" fill="url(#gBlue)"/><rect x="44" y="36" width="12" height="18" rx="6" fill="url(#gBlue)"/><ellipse cx="12" cy="41" rx="2.5" ry="4" fill="#fff6"/><ellipse cx="48" cy="41" rx="2.5" ry="4" fill="#fff6"/>',
   adhkar: '<path d="M42 8A24 24 0 1 0 42 56A18 18 0 1 1 42 8z" fill="url(#gGold)"/><path d="M47 22l2.4 5 5.4.6-4 3.7 1.1 5.4-4.9-2.7-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z" fill="url(#gGold2)"/><path d="M16 26c2-6 7-10 12-12" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
-  prayer: '<rect x="8" y="34" width="48" height="22" rx="3" fill="url(#gBlue)"/><path d="M14 34c0-12 9-18 18-18s18 6 18 18z" fill="url(#gGold)"/><path d="M32 8v8" stroke="#c9a95a" stroke-width="3"/><circle cx="32" cy="8" r="2.5" fill="#e6c97a"/><path d="M27 56V44a5 5 0 0 1 10 0v12z" fill="#0a1a33"/><path d="M20 26c3-5 7-7 12-7" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="4" y="22" width="5" height="34" rx="2" fill="url(#gGold2)"/><rect x="55" y="22" width="5" height="34" rx="2" fill="url(#gGold2)"/>',
+  prayer: '<rect x="8" y="34" width="48" height="22" rx="3" fill="url(#gBlue)"/><path d="M14 34c0-12 9-18 18-18s18 6 18 18z" fill="url(#gGold)"/><path d="M32 8v8" stroke="#8a6410" stroke-width="3"/><circle cx="32" cy="8" r="2.5" fill="#6b4a08"/><path d="M27 56V44a5 5 0 0 1 10 0v12z" fill="#0a1a33"/><path d="M20 26c3-5 7-7 12-7" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="4" y="22" width="5" height="34" rx="2" fill="url(#gGold2)"/><rect x="55" y="22" width="5" height="34" rx="2" fill="url(#gGold2)"/>',
   qibla: '<circle cx="32" cy="32" r="24" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="4"/><path d="M32 12l7 20-7 20-7-20z" fill="url(#gGold)"/><path d="M32 12l7 20H25z" fill="#fff5"/><circle cx="32" cy="32" r="3.5" fill="#0a1a33"/>',
-  tasbih: '<g fill="url(#gGold)"><circle cx="32" cy="10" r="5"/><circle cx="46" cy="16" r="5"/><circle cx="52" cy="30" r="5"/><circle cx="46" cy="44" r="5"/><circle cx="18" cy="44" r="5"/><circle cx="12" cy="30" r="5"/><circle cx="18" cy="16" r="5"/></g><circle cx="32" cy="50" r="5" fill="url(#gGold2)"/><path d="M32 55v7" stroke="#c9a95a" stroke-width="3" stroke-linecap="round"/><g fill="#fff7"><circle cx="30.5" cy="8.5" r="1.5"/><circle cx="44.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></g>',
+  tasbih: '<g fill="url(#gGold)"><circle cx="32" cy="10" r="5"/><circle cx="46" cy="16" r="5"/><circle cx="52" cy="30" r="5"/><circle cx="46" cy="44" r="5"/><circle cx="18" cy="44" r="5"/><circle cx="12" cy="30" r="5"/><circle cx="18" cy="16" r="5"/></g><circle cx="32" cy="50" r="5" fill="url(#gGold2)"/><path d="M32 55v7" stroke="#8a6410" stroke-width="3" stroke-linecap="round"/><g fill="#fff7"><circle cx="30.5" cy="8.5" r="1.5"/><circle cx="44.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></g>',
   bookmarks: '<path d="M16 8h32a3 3 0 0 1 3 3v46l-19-13-19 13V11a3 3 0 0 1 3-3z" fill="url(#gGold)"/><path d="M22 14h20" stroke="#fff8" stroke-width="3" stroke-linecap="round"/>',
   me: '<circle cx="32" cy="22" r="11" fill="url(#gGold)"/><path d="M10 56c2-14 12-20 22-20s20 6 22 20z" fill="url(#gBlue)"/><ellipse cx="28" cy="18" rx="4" ry="3" fill="#fff6"/>',
   plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   mic: '<rect x="23" y="6" width="18" height="32" rx="9" fill="url(#gGold)"/><path d="M14 30c0 11 8 17 18 17s18-6 18-17M32 47v10M22 57h20" fill="none" stroke="url(#gBlue)" stroke-width="4" stroke-linecap="round"/>',
-  hb: '<rect x="8" y="40" width="48" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="12" y="26" width="44" height="12" rx="3" fill="url(#gGold)"/><rect x="8" y="12" width="46" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M18 46h20M22 32h20M18 18h20" stroke="#0b1f3f" stroke-width="3" stroke-linecap="round"/>',
+  hb: '<rect x="8" y="40" width="48" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="12" y="26" width="44" height="12" rx="3" fill="url(#gGold)"/><rect x="8" y="12" width="46" height="12" rx="3" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M18 46h20M22 32h20M18 18h20" stroke="#ecca68" stroke-width="3" stroke-linecap="round"/>',
   kh: '<circle cx="20" cy="22" r="8" fill="url(#gGold)"/><circle cx="44" cy="22" r="8" fill="url(#gGold)"/><path d="M6 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><path d="M30 50c0-12 8-17 14-17s14 5 14 17z" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   lib: '<rect x="8" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><rect x="21" y="8" width="10" height="46" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="34" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><path d="M50 22v22M56 28v10" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
@@ -289,7 +289,7 @@ function dates() {
   const now = new Date();
   const g = new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-arab", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
   const h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-arab", { day: "numeric", month: "long", year: "numeric" }).format(now);
-  return { g, h };
+  return { g, h: h.replace(/\s*هـ\s*$/, "") };
 }
 function nextPrayer(tm) {
   const now = new Date(), cur = now.getHours() * 60 + now.getMinutes();
@@ -359,50 +359,39 @@ $("#miSeek").oninput = (e) => { if (!mp || mp.ay || !audio.duration) return; aud
 function head(title, back) { $("#title").textContent = title; $("#backBtn").hidden = !back; }
 $("#backBtn").onclick = () => history.back();
 
+const MED = (n, sz = 30) => `<span class="med">${ic(n, sz)}</span>`;
 async function home() {
   head("وَذَكِّرْ", false);
   const d = dates();
   const name = user.displayName ? " " + esc(user.displayName) : "";
   const lr = data.lastRead;
+  const hijri = esc(d.h) + " هـ", greg = esc(d.g);
   view.innerHTML = `
-  <div class="greet"><div class="g1">السلام عليكم${name}</div><div class="g2">وذكّر فإن الذكرى تنفع المؤمنين</div></div>
-  <div class="dates"><div>التاريخ الهجري: ${esc(d.h)} هـ</div><div>التاريخ الميلادي: ${esc(d.g)} م</div><div id="nextLine" class="nl">…</div></div>
-  <section class="hero orn">
-    <div class="hero-txt">
-      <h2>أكمل من حيث توقفت</h2>
-      ${lr ? `<div class="hero-sub">توقفت عند سورة <b>${esc(lr.name.replace(/^سُورَةُ\s*/, ""))}</b></div><div class="hero-sub">آية <b>${AR(lr.a || 1)}</b></div>` : `<div class="hero-sub">لم تبدأ القراءة بعد، ابدأ من أول سورة.</div>`}
-      <a class="hero-btn" href="${lr ? (lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)) : "#/quran"}">${lr ? "متابعة" : "ابدأ القراءة"}</a>
-    </div>
-    <div class="hero-art">${ic("quran", 96)}</div>
+  <div class="hm">
+  <div class="hm-top"><div class="g1">السلام عليكم${name}</div><div class="hm-date">${hijri} · ${greg}</div></div>
+  <section class="card hm-next"><div class="lbl">الصلاة القادمة</div><div class="np"><b id="npName">…</b><span id="npTime"></span></div><div class="mut" id="npLeft"></div><a class="lnk" href="#/prayer">كل المواقيت ‹</a></section>
+  <section class="card hm-read">
+    ${MED("quran", 34)}
+    <div class="hm-rt"><b>أكمل من حيث توقفت</b>${lr ? `<span>سورة ${esc(lr.name.replace(/^سُورَةُ\s*/, ""))}، آية ${AR(lr.a || 1)}</span>` : `<span>لم تبدأ القراءة بعد</span>`}</div>
+    <a class="gbtn" href="${lr ? (lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1)) : "#/quran"}">${lr ? "متابعة" : "ابدأ"}</a>
   </section>
   ${adkBanner()}
-  <a class="card name-mini" href="#/names"><span class="nh-l">اسم اليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
-  <h3 class="sec">أنوار الإيمان بين يديك</h3>
-  <div class="grid">
-    <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
-    <a class="tile" href="#/hlib">${ic("hb")}<b>المكتبة الإسلامية</b></a>
-    <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
-    <a class="tile" href="#/tasmee">${ic("mic")}<b>التسميع</b></a>
-    ${isAdmin() ? `<a class="tile" href="#/admin">${ic("kh")}<b>لوحة المشرف</b></a>` : ""}
-    <a class="tile" href="#/khatma">${ic("kh")}<b>الختمة المشتركة</b></a>
-    <a class="tile" href="#/reciters">${ic("reciters")}<b>القرّاء</b></a>
-    <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
-    <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
-    <a class="tile" href="#/qibla">${ic("qibla")}<b>القبلة</b></a>
-    <a class="tile" href="#/challenges">${ic("chal")}<b>التحديات</b></a>
-    <a class="tile" href="#/plog">${ic("plog")}<b>سجل الصلاة</b></a>
-    <a class="tile" href="#/names">${ic("names")}<b>أسماء الله الحسنى</b></a>
-    <a class="tile" href="#/tasbih">${ic("tasbih")}<b>السبحة</b><span class="s">${AR(data.tasbih.total || 0)}</span></a>
-    <a class="tile" href="#/bookmarks">${ic("bookmarks")}<b>المحفوظات</b><span class="s">${AR(data.bookmarks.length)} آية</span></a>
-    <a class="tile" href="#/me">${ic("me")}<b>حسابي</b></a>
+  <a class="card hm-name" href="#/names"><span class="lbl">اسم الله لليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
+  <h3 class="sec">الوصول السريع</h3>
+  <div class="qgrid">
+    <a class="qt" href="#/adhkar">${MED("adhkar", 30)}<b>الأذكار</b></a>
+    <a class="qt" href="#/tasbih">${MED("tasbih", 30)}<b>السبحة</b></a>
+    <a class="qt" href="#/hlib">${MED("hb", 30)}<b>المكتبة الإسلامية</b></a>
+    <a class="qt" href="#/khatma">${MED("kh", 30)}<b>الختمة المشتركة</b></a>
+  </div>
+  <a class="all" href="#/menu">كل الأقسام ‹</a>
   </div>`;
   try {
     const p = await getPos();
     const t = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=${p.m}`);
     const n = nextPrayer(t.timings);
-    const el = $("#nextLine");
-    if (el) el.textContent = `الصلاة القادمة: ${n.ar} ${to12(n.time)} (بعد ${durText(n.diff)})` + (p.def ? " (بتوقيت القاهرة)" : "");
-  } catch { const el = $("#nextLine"); if (el) el.textContent = ""; }
+    if ($("#npName")) { $("#npName").textContent = n.ar; $("#npTime").textContent = to12(n.time); $("#npLeft").textContent = "بعد " + durText(n.diff) + (p.def ? " (بتوقيت القاهرة)" : ""); }
+  } catch { if ($("#npName")) { $("#npName").textContent = "المواقيت"; $("#npLeft").textContent = "تعذّر التحميل، اضغط كل المواقيت."; } }
 }
 
 async function prayer() {
@@ -1361,7 +1350,7 @@ const MI = {
   bm: '<path d="M18 10h28v44L32 42 18 54z"/>', moon: '<path d="M40 10a22 22 0 1 0 14 38A18 18 0 0 1 40 10z"/>',
   team: '<circle cx="22" cy="24" r="8"/><circle cx="44" cy="24" r="8"/><path d="M8 52c0-11 7-16 14-16s14 5 14 16zM30 52c0-11 7-16 14-16s14 5 14 16z"/>',
   mail: '<rect x="8" y="14" width="48" height="36" rx="5"/><path d="M10 18l22 18 22-18" fill="none" stroke="currentColor" stroke-width="4"/>',
-  info: '<circle cx="32" cy="32" r="22"/><path d="M32 28v16M32 20v4" stroke="#0b1f3f" stroke-width="5" stroke-linecap="round"/>',
+  info: '<circle cx="32" cy="32" r="22"/><path d="M32 28v16M32 20v4" stroke="#ecca68" stroke-width="5" stroke-linecap="round"/>',
   share: '<circle cx="46" cy="16" r="8"/><circle cx="18" cy="32" r="8"/><circle cx="46" cy="48" r="8"/><path d="M24 28l16-8M24 36l16 8" stroke="currentColor" stroke-width="4"/>',
   star: '<path d="M32 8l7 16 17 2-13 12 4 17-15-9-15 9 4-17L8 26l17-2z"/>'
 };
@@ -1375,13 +1364,15 @@ function sheet(title, html, extra) {
 function menuView() {
   head("القائمة", false);
   const night = (data.ui || {}).night !== false;
-  const row = (id, ic2, t, tail) => `<button class="mrow" id="${id}">${mi(ic2)}<span class="grow">${t}</span>${tail || '<span class="mchev">‹</span>'}</button>`;
-  view.innerHTML = `<div class="list">
-    ${row("mBm", "bm", "الانتقال إلى العلامة")}
-    ${row("mNight", "moon", "الوضع الليلي", `<span class="sw ${night ? "on" : ""}" id="mSw"><i></i></span>`)}
-    ${row("mDev", "team", "عن المطورين")}
-    ${row("mCon", "mail", "تواصل معنا")}
-    ${row("mShare", "share", "شارك تؤجر")}</div>`;
+  const link = (icn, t, href) => `<a class="mrow" href="${href}">${MED(icn, 26)}<span class="grow">${t}</span><span class="mchev">‹</span></a>`;
+  const row = (id, ic2, t, tail) => `<button class="mrow" id="${id}"><span class="med sm">${mi(ic2)}</span><span class="grow">${t}</span>${tail || '<span class="mchev">‹</span>'}</button>`;
+  const sec = (t, rows) => `<h3 class="sec">${t}</h3><div class="list">${rows}</div>`;
+  view.innerHTML = `<div class="hm">
+    ${sec("القرآن الكريم", link("quran", "المصحف", "#/quran") + link("reciters", "القرّاء", "#/reciters") + link("lib", "المكتبة الصوتية", "#/library") + link("mic", "التسميع", "#/tasmee") + link("kh", "الختمة المشتركة", "#/khatma") + link("bookmarks", "المحفوظات", "#/bookmarks"))}
+    ${sec("العبادة اليومية", link("prayer", "مواقيت الصلاة والأذان", "#/prayer") + link("qibla", "القبلة", "#/qibla") + link("adhkar", "الأذكار", "#/adhkar") + link("tasbih", "السبحة", "#/tasbih") + link("plog", "سجل الصلاة", "#/plog") + link("chal", "التحديات", "#/challenges"))}
+    ${sec("المعرفة", link("hb", "المكتبة الإسلامية", "#/hlib") + link("names", "أسماء الله الحسنى", "#/names") + (isAdmin() ? link("kh", "لوحة المشرف", "#/admin") : ""))}
+    ${sec("الإعدادات والمزيد", row("mBm", "bm", "الانتقال إلى العلامة") + row("mNight", "moon", "الوضع الليلي", `<span class="sw ${night ? "on" : ""}" id="mSw"><i></i></span>`) + row("mDev", "team", "عن المطورين") + row("mCon", "mail", "تواصل معنا") + row("mShare", "share", "شارك تؤجر"))}
+  </div>`;
   $("#mBm").onclick = () => { const lr = data.lastRead; if (!lr) return toast("لم تبدأ القراءة بعد."); location.hash = lr.p ? "#/page/" + lr.p : "#/surah/" + lr.n + "/" + (lr.a || 1); };
   $("#mNight").onclick = () => { data.ui = data.ui || {}; data.ui.night = data.ui.night === false; applyNight(); $("#mSw").classList.toggle("on", data.ui.night !== false); save(); };
   $("#mDev").onclick = () => sheet("عن المطورين", `<div class="dev"><img class="devimg" alt="" src="data:image/jpeg;base64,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"><b class="devn" dir="ltr">Abdulrahman Bilal</b><span class="mut" dir="ltr">Programmer and web and application developer</span><a class="link" dir="ltr" href="mailto:abdelrhmanbilal601@gmail.com">abdelrhmanbilal601@gmail.com</a></div>`);
@@ -1432,7 +1423,7 @@ setMode("login");
 (function () {
   const v = document.getElementById("view"); if (!v) return;
   const ind = document.createElement("div"); ind.id = "ptr";
-  ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="#0a1a36" stroke-width="2.4" stroke-linecap="round" d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></svg>';
+  ind.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="#c9992a" stroke-width="2.4" stroke-linecap="round" d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/></svg>';
   document.body.appendChild(ind);
   const svg = ind.firstChild;
   let y0 = null, dy = 0, busy = false;
