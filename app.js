@@ -309,7 +309,7 @@ async function surah(n, startAyah) {
       <div class="sz"><button class="icon txt" id="szDn" aria-label="تصغير الخط">أ-</button><button class="icon txt" id="szUp" aria-label="تكبير الخط">أ+</button></div></div>
       <div class="themes" role="group" aria-label="سمات المصحف">${THEMES.map((t) => `<button class="tchip t-${t[0]} ${mz.theme === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
       <div class="mushaf t-${mz.theme} s-${mz.size}" id="mushaf"><div class="mframe">
-      <div class="mhead"><span class="orn"></span><span class="mname">${esc(d.name)}</span><span class="orn"></span></div>
+      <div class="mhead"><span class="dm"></span><span class="mname">${esc(d.name)}</span><span class="dm"></span></div>
       <div class="mmeta">${d.revelationType === "Meccan" ? "مكية" : "مدنية"} · عدد الآيات ${AR(d.numberOfAyahs)}</div>
       ${d.number !== 9 && d.number !== 1 ? `<div class="bsm">${BSM}</div>` : ""}
       <div class="mtext">${ay.map((a) => `<span class="ay" id="a${a.numberInSurah}" data-a="${a.numberInSurah}">${esc(a.text)}<span class="n ${marked.has(d.number + ":" + a.numberInSurah) ? "mk" : ""}" data-a="${a.numberInSurah}">${AR(a.numberInSurah)}</span></span>`).join(" ")}</div>
