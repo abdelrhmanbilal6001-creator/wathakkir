@@ -244,6 +244,7 @@ const ICONS = {
   plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
+  lib: '<rect x="8" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><rect x="21" y="8" width="10" height="46" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/><rect x="34" y="14" width="10" height="40" rx="2" fill="url(#gGold)"/><path d="M50 22v22M56 28v10" stroke="url(#gGold)" stroke-width="4" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
 };
 const ic = (n, s = 56) => `<svg class="i3d" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -298,14 +299,16 @@ function renderMini() {
 async function playSurah(id, n, auto = true) {
   const key = id + "/" + n;
   if (mp && mp.key === key) { renderMini(); return; }
-  audio.pause();
+  audio.pause(); if (mp && mp.blob) { URL.revokeObjectURL(mp.blob); }
   const sl = await getSurahs(); const sd = sl.find((x) => x.number === n);
   const base = reciterBase(id);
   const st = { id, n, key, name: sd.name, ay: null, i: 0 };
   if (base) {
-    mp = st; audio.src = `${base}${String(n).padStart(3, "0")}.mp3`;
+    mp = st; const murl = `${base}${String(n).padStart(3, "0")}.mp3`; let src = murl;
+    try { const cc = await caches.open("wz-audio"); const mm = await cc.match(murl); if (mm) { src = URL.createObjectURL(await mm.blob()); st.blob = src; } } catch {}
+    audio.src = src;
     const rd = READ[id];
-    if (rd) fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${n}&read=${rd}`).then((r) => r.json()).then((j) => {
+    if (rd) cfetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${n}&read=${rd}`).then((r) => r.json()).then((j) => {
       if (mp === st && Array.isArray(j) && j.length) st.tm = j.map((x) => ({ a: +x.ayah, s: +x.start_time, page: x.page ? parseInt((String(x.page).match(/(\d+)\.svg/) || [])[1], 10) : null })).sort((u, v) => u.s - v.s);
     }).catch(() => {});
   }
@@ -358,6 +361,7 @@ async function home() {
   <h3 class="sec">أنوار الإيمان بين يديك</h3>
   <div class="grid">
     <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
+    <a class="tile" href="#/library">${ic("lib")}<b>المكتبة الصوتية</b></a>
     <a class="tile" href="#/reciters">${ic("reciters")}<b>القرّاء</b></a>
     <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
     <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
@@ -854,6 +858,59 @@ function tadView() {
   view.innerHTML = ks.length ? `<div class="list">${ks.map((p) => `<a class="card" href="#/page/${p}" style="text-decoration:none;color:inherit"><div class="dhikr-src">صفحة ${AR(p)} · ${esc(data.tad[p].d || "")}</div><p class="mut" style="margin:4px 0">${esc(data.tad[p].q)}</p><div>${esc(data.tad[p].note)}</div></a>`).join("")}</div>` : '<p class="center mut">لا توجد ملاحظات بعد. افتح أي صفحة من المصحف واضغط «تدبّر».</p>';
 }
 
+/* ---------- المرحلة الثالثة: المكتبة الصوتية والتحميل ---------- */
+const padN = (n) => String(n).padStart(3, "0");
+const AUDIO_CACHE = "wz-audio";
+async function audioCache() { return caches.open(AUDIO_CACHE); }
+async function cfetch(url) { try { const c = await audioCache(); const m = await c.match(url); if (m) return m; } catch {} return fetch(url); }
+async function dlSurah(rid, n, onp) {
+  const url = reciterBase(rid) + padN(n) + ".mp3";
+  const res = await fetch(url); if (!res.ok) throw new Error("http");
+  const total = +res.headers.get("content-length") || 0;
+  const rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; if (onp) onp(total ? got / total : 0); }
+  const blob = new Blob(parts, { type: "audio/mpeg" });
+  const c = await audioCache();
+  await c.put(url, new Response(blob, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(blob.size) } }));
+  const rd2 = READ[rid];
+  if (rd2) { try { const tu = `https://www.mp3quran.net/api/v3/ayat_timing?surah=${n}&read=${rd2}`; const t = await fetch(tu); if (t.ok) await c.put(tu, t); } catch {} }
+}
+async function dlList(rid) {
+  const out = {};
+  try { const c = await audioCache(); const base = reciterBase(rid);
+    for (const k of await c.keys()) { if (k.url.startsWith(base) && k.url.endsWith(".mp3")) { const n = parseInt(k.url.slice(base.length), 10); const m = await c.match(k); out[n] = +(m.headers.get("content-length") || 0); } }
+  } catch {}
+  return out;
+}
+const mb = (b) => AR((b / 1048576).toFixed(1).replace(".", "٫"));
+async function libraryView() {
+  head("المكتبة الصوتية", true);
+  const mqs = RECITERS.filter((r) => r[2]);
+  let rid = data.libRec && mqs.some((r) => r[0] === data.libRec) ? data.libRec : (mqs.some((r) => r[0] === data.reciter) ? data.reciter : mqs[0][0]);
+  view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
+  let sl; try { sl = await getSurahs(); } catch { view.innerHTML = '<p class="center">تعذّر تحميل قائمة السور، تأكد من اتصالك بالإنترنت.</p>'; return; }
+  const have = await dlList(rid);
+  let est = ""; try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); est = `المساحة المستخدمة: ${mb(e.usage || 0)} ميغابايت من ${mb(e.quota || 0)}`; } } catch {}
+  const total = Object.values(have).reduce((s, v) => s + v, 0);
+  view.innerHTML = `<div class="card"><p class="mut" style="margin:0 0 8px">اختر القارئ ثم حمّل السور التي تريد الاستماع إليها دون اتصال.</p>
+    <div class="recs">${mqs.map((r) => `<button class="tchip rchip ${r[0] === rid ? "on" : ""}" data-r="${r[0]}">${esc(r[1])}</button>`).join("")}</div>
+    <p class="mut" style="margin:8px 0 0">${AR(Object.keys(have).length)} سورة محمّلة (${mb(total)} ميغابايت) لهذا القارئ. ${est}</p>
+    <p class="mut" style="margin:4px 0 0;font-size:13px">ملاحظة: السور الطويلة كبيرة الحجم، فحمّلها وأنت على شبكة واي فاي. قد يحذف المتصفح الملفات إن ضاقت مساحة الجهاز.</p></div>
+    <div class="list">${sl.map((x) => `<div class="row lib" data-n="${x.number}"><span class="num">${AR(x.number)}</span><span class="grow"><b>${esc(x.name)}</b><br><small class="sz">${have[x.number] ? "محمّلة · " + mb(have[x.number]) + " ميغابايت" : "غير محمّلة"}</small></span>
+      <a class="btn small ghost" href="#/listen/${rid}/${x.number}">استماع</a>
+      <button class="btn small ${have[x.number] ? "ghost" : ""}" data-act="${have[x.number] ? "del" : "dl"}">${have[x.number] ? "حذف" : "تحميل"}</button></div>`).join("")}</div>`;
+  view.querySelectorAll(".rchip").forEach((b) => (b.onclick = () => { data.libRec = b.dataset.r; save(); libraryView(); }));
+  view.querySelectorAll(".lib [data-act]").forEach((b) => (b.onclick = async () => {
+    const row = b.closest(".lib"), n = +row.dataset.n, sz = row.querySelector(".sz");
+    if (b.dataset.act === "del") { try { const c = await audioCache(); await c.delete(reciterBase(rid) + padN(n) + ".mp3"); } catch {} libraryView(); return; }
+    b.disabled = true; b.textContent = "جارٍ التحميل";
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); await dlSurah(rid, n, (p) => { sz.textContent = "جارٍ التحميل · " + AR(Math.round(p * 100)) + "٪"; }); toast("تم التحميل"); }
+    catch { toast("تعذّر التحميل، تحقّق من الاتصال والمساحة."); }
+    const y = view.scrollTop; await libraryView(); view.scrollTop = y;
+  }));
+}
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
@@ -872,6 +929,7 @@ function route() {
   else if (r === "surah") surah(+id, +id2 || 1);
   else if (r === "page") pageView(+id);
   else if (r === "names") namesView();
+  else if (r === "library") libraryView();
   else if (r === "adk") adkSet(id);
   else if (r === "challenges") challengesView();
   else if (r === "tadabbur") tadView();
