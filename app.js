@@ -258,11 +258,24 @@ const ic = (n, s = 56) => `<svg class="i3d" width="${s}" height="${s}" viewBox="
 async function api(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return (await r.json()).data; }
 let surahs = null;
 async function getSurahs() { if (!surahs) surahs = await api("https://api.alquran.cloud/v1/surah"); return surahs; }
+const CITIES = [["القاهرة", 30.0444, 31.2357], ["الإسكندرية", 31.2001, 29.9187], ["مكة المكرمة", 21.3891, 39.8579], ["المدينة المنورة", 24.4686, 39.6142], ["الرياض", 24.7136, 46.6753], ["جدة", 21.4858, 39.1925], ["الدمام", 26.4207, 50.0888], ["دبي", 25.2048, 55.2708], ["أبوظبي", 24.4539, 54.3773], ["الكويت", 29.3759, 47.9774], ["الدوحة", 25.2854, 51.531], ["المنامة", 26.2285, 50.586], ["مسقط", 23.588, 58.3829], ["عمّان", 31.9454, 35.9284], ["القدس", 31.7683, 35.2137], ["بغداد", 33.3152, 44.3661], ["بيروت", 33.8938, 35.5018], ["دمشق", 33.5138, 36.2765], ["الخرطوم", 15.5007, 32.5599], ["طرابلس", 32.8872, 13.1913], ["تونس", 36.8065, 10.1815], ["الجزائر", 36.7538, 3.0588], ["الرباط", 34.0209, -6.8416], ["إسطنبول", 41.0082, 28.9784], ["لندن", 51.5072, -0.1276]];
+function calcMethod(lat, lon) {
+  if (lat > 22 && lat < 31.7 && lon > 24.5 && lon < 34.9) return 5; // مصر: الهيئة المصرية العامة للمساحة
+  if (lat > 16 && lat < 32.2 && lon > 34.5 && lon < 55.7) return 4; // الجزيرة العربية: أم القرى
+  if (lat > 24 && lat < 26.5 && lon > 51 && lon < 51.7) return 10; // قطر
+  if (lat > 28.5 && lat < 30.2 && lon > 46.5 && lon < 48.6) return 9; // الكويت
+  if (lat > 35 && lat < 43 && lon > 25 && lon < 45) return 13; // تركيا
+  return 3; // رابطة العالم الإسلامي
+}
+const METHOD_AR = { 5: "الهيئة المصرية العامة للمساحة", 4: "جامعة أم القرى بمكة المكرمة", 10: "وزارة الأوقاف القطرية", 9: "وزارة الأوقاف الكويتية", 13: "رئاسة الشؤون الدينية التركية", 3: "رابطة العالم الإسلامي" };
 function getPos() {
   return new Promise((res) => {
+    const fin = (o) => { o.m = calcMethod(o.lat, o.lon); res(o); };
+    const k = localStorage.getItem("wz_city");
+    if (k !== null && CITIES[+k]) { const c = CITIES[+k]; return fin({ lat: c[1], lon: c[2], city: c[0] }); }
     const def = { lat: 30.0444, lon: 31.2357, def: true };
-    if (!navigator.geolocation) return res(def);
-    navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lon: p.coords.longitude }), () => res(def), { timeout: 8000, maximumAge: 600000 });
+    if (!navigator.geolocation) return fin(def);
+    navigator.geolocation.getCurrentPosition((p) => fin({ lat: p.coords.latitude, lon: p.coords.longitude }), () => fin(def), { timeout: 8000, maximumAge: 600000 });
   });
 }
 function to12(t) { // "HH:MM" -> "h:mm ص/م"
@@ -384,7 +397,7 @@ async function home() {
   </div>`;
   try {
     const p = await getPos();
-    const t = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=5`);
+    const t = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=${p.m}`);
     const n = nextPrayer(t.timings);
     const el = $("#nextLine");
     if (el) el.textContent = `الصلاة القادمة: ${n.ar} ${to12(n.time)} (بعد ${durText(n.diff)})` + (p.def ? " (بتوقيت القاهرة)" : "");
@@ -396,11 +409,13 @@ async function prayer() {
   view.innerHTML = '<p class="center mut">جاري التحميل…</p>';
   try {
     const p = await getPos();
-    const d = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=5`);
+    const d = await api(`https://api.aladhan.com/v1/timings?latitude=${p.lat}&longitude=${p.lon}&method=${p.m}`);
     const n = nextPrayer(d.timings), dt = dates();
     view.innerHTML = `<div class="dates"><div>التاريخ الهجري: ${esc(dt.h)} هـ</div><div>التاريخ الميلادي: ${esc(dt.g)} م</div></div>
     <div class="prayers">${PRAYERS.map(([k, ar]) => `<div class="p ${ar === n.ar && k !== "Sunrise" ? "next" : ""}"><b>${ar}</b><span>${to12(d.timings[k])}</span></div>`).join("")}</div>
-    <p class="center mut">${p.def ? "تعذّر تحديد موقعك، والمعروض بتوقيت القاهرة.<br>" : ""}الحساب بطريقة الهيئة المصرية العامة للمساحة (المصدر: واجهة مواقيت الصلاة المفتوحة). راجع التوقيت المحلي المعتمد في بلدك.</p>`;
+    <p class="center mut">${p.def ? "تعذّر تحديد موقعك، والمعروض بتوقيت القاهرة.<br>" : ""}${p.city ? "المدينة: " + esc(p.city) + "<br>" : "حسب موقعك الحالي.<br>"}الحساب بطريقة ${METHOD_AR[p.m]}. راجع التوقيت المحلي المعتمد في بلدك.</p>
+    <select id="cityPick" class="inp" style="width:100%;margin-top:8px"><option value="">تلقائي (حسب موقعي)</option>${CITIES.map((c, i) => `<option value="${i}" ${p.city === c[0] ? "selected" : ""}>${c[0]}</option>`).join("")}</select>`;
+    $("#cityPick").onchange = (e) => { if (e.target.value === "") localStorage.removeItem("wz_city"); else localStorage.setItem("wz_city", e.target.value); prayer(); };
   } catch { view.innerHTML = '<p class="center">تعذّر تحميل المواقيت، تأكد من اتصالك بالإنترنت.</p>'; }
 }
 
