@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a3321">
+<title>وَذَكِّرْ</title>
+<meta name="description" content="وذكّر: القرآن والأذكار ومواقيت الصلاة والقبلة والسبحة في مكان واحد.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="toast" class="toast" hidden></div>
+
+<!-- Auth screen -->
+<main id="auth" class="auth" hidden>
+  <div class="brand"><div class="brand-name">وَذَكِّرْ</div><div class="brand-tag">لعل الذكرى تنفع المؤمنين</div></div>
+  <form id="authForm" class="card form" novalidate>
+    <div class="tabs" role="tablist">
+      <button type="button" id="tabLogin" class="tab on">دخول</button>
+      <button type="button" id="tabSignup" class="tab">حساب جديد</button>
+    </div>
+    <label id="nameRow" hidden>الاسم<input id="name" type="text" autocomplete="name" placeholder="اسمك"></label>
+    <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" autocomplete="email" placeholder="you@example.com"></label>
+    <label>كلمة المرور<input id="pass" type="password" dir="ltr" autocomplete="current-password" placeholder="٦ حروف على الأقل"></label>
+    <button id="submitBtn" class="btn" type="submit">دخول</button>
+    <button id="googleBtn" class="btn ghost" type="button">الدخول بحساب جوجل</button>
+    <button id="resetBtn" class="link" type="button">نسيت كلمة المرور؟</button>
+    <p id="authMsg" class="msg" role="alert"></p>
+  </form>
+</main>
+
+<!-- App -->
+<div id="app" hidden>
+  <header class="top">
+    <button id="backBtn" class="icon" aria-label="رجوع" hidden>→</button>
+    <div id="title" class="top-title">وَذَكِّرْ</div>
+    <button id="logoutBtn" class="icon" aria-label="خروج" title="خروج">⎋</button>
+  </header>
+  <main id="view" class="view"></main>
+  <nav class="bar">
+    <a href="#/" data-r="home">الرئيسية</a>
+    <a href="#/prayer" data-r="prayer">الصلاة</a>
+    <a href="#/tasbih" data-r="tasbih">السبحة</a>
+    <a href="#/me" data-r="me">حسابي</a>
+  </nav>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
