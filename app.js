@@ -243,6 +243,7 @@ const ICONS = {
   me: '<circle cx="32" cy="22" r="11" fill="url(#gGold)"/><path d="M10 56c2-14 12-20 22-20s20 6 22 20z" fill="url(#gBlue)"/><ellipse cx="28" cy="18" rx="4" ry="3" fill="#fff6"/>',
   plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
   names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  chal: '<path d="M18 8h28v14a14 14 0 0 1-28 0z" fill="url(#gGold)"/><path d="M18 12H8c0 10 4 14 11 15M46 12h10c0 10-4 14-11 15" fill="none" stroke="url(#gGold)" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="url(#gGold)"/><rect x="20" y="46" width="24" height="8" rx="2" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="2"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
 };
 const ic = (n, s = 56) => `<svg class="i3d" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -352,6 +353,7 @@ async function home() {
     </div>
     <div class="hero-art">${ic("quran", 96)}</div>
   </section>
+  ${adkBanner()}
   <a class="card name-mini" href="#/names"><span class="nh-l">اسم اليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
   <h3 class="sec">أنوار الإيمان بين يديك</h3>
   <div class="grid">
@@ -360,6 +362,7 @@ async function home() {
     <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
     <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
     <a class="tile" href="#/qibla">${ic("qibla")}<b>القبلة</b></a>
+    <a class="tile" href="#/challenges">${ic("chal")}<b>التحديات</b></a>
     <a class="tile" href="#/plog">${ic("plog")}<b>سجل الصلاة</b></a>
     <a class="tile" href="#/names">${ic("names")}<b>أسماء الله الحسنى</b></a>
     <a class="tile" href="#/tasbih">${ic("tasbih")}<b>السبحة</b><span class="s">${AR(data.tasbih.total || 0)}</span></a>
@@ -416,11 +419,6 @@ async function qibla() {
   } catch { view.innerHTML = '<p class="center">تعذر حساب القبلة.</p>'; }
 }
 
-function adhkar() {
-  head("الأذكار", true);
-  view.innerHTML = `<div class="list">${DHIKR.map((d) => `<div class="card"><div class="dhikr">${esc(d.t)}</div>${d.s ? `<div class="dhikr-src">${esc(d.s)}</div>` : ""}</div>`).join("")}</div>
-  <p class="center mut">للتسبيح بعدد، افتح <a href="#/tasbih">السبحة</a>.</p>`;
-}
 
 function tasbih() {
   head("السبحة", true);
@@ -544,7 +542,7 @@ async function pageView(p) {
   flipDir = 0;
   view.innerHTML = `<div class="rdbar"><a class="btn small" href="#/listen/${esc(rec)}/${sn0}">استماع</a>
       <button class="icon txt" id="bkCur">الآية الحالية</button>
-      <button class="icon txt" id="thBtn">السمات</button><button class="icon txt" id="fxBtn">تركيز</button><button class="icon txt" id="mdBtn">${tmode ? "قراءة فقط" : "التفسير"}</button>
+      <button class="icon txt" id="thBtn">السمات</button><button class="icon txt" id="fxBtn">تركيز</button><button class="icon txt" id="tdBtn">تدبّر</button><button class="icon txt" id="mdBtn">${tmode ? "قراءة فقط" : "التفسير"}</button>
       <button class="icon txt" id="szDn" aria-label="تصغير الخط">أ-</button><button class="icon txt" id="szUp" aria-label="تكبير الخط">أ+</button></div>
     <div class="themes" id="themes" hidden>${THEMES.map((t) => `<button class="tchip t-${t[0]} ${mz.theme === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
     <div class="mushaf t-${mz.theme} pg" id="mushaf"><div class="mframe ${anim}" id="mframe"><div class="mbody" id="mbody">${body}</div></div></div>
@@ -584,6 +582,7 @@ async function pageView(p) {
   view.querySelectorAll(".tchip").forEach((c) => (c.onclick = () => { mz.theme = c.dataset.t; apply(); }));
   $("#fxBtn").onclick = () => { setFocus(true); requestAnimationFrame(fit); setTimeout(fit, 200); };
   $("#fxOff").onclick = () => { setFocus(false); requestAnimationFrame(fit); setTimeout(fit, 200); };
+  $("#tdBtn").onclick = () => tadabbur(p, first.surah.number);
   $("#thBtn").onclick = () => { const t = $("#themes"); t.hidden = !t.hidden; fit(); };
   $("#szUp").onclick = () => { if (mz.size < 4) { mz.size++; apply(); } };
   $("#szDn").onclick = () => { if (mz.size > 1) { mz.size--; apply(); } };
@@ -649,7 +648,7 @@ function me() {
   head("حسابي", true);
   view.innerHTML = `<div class="card"><p><b>${esc(user.displayName || "بلا اسم")}</b><br><span dir="ltr" class="mut">${esc(user.email || "")}</span></p>
   <p class="mut">بياناتك (السبحة، موضع توقفك في القرآن، المحفوظات، القارئ) محفوظة في حسابك أنت وحدك.</p>
-  <button class="btn" id="lo">تسجيل الخروج</button></div>`;
+  <p><a class="link" href="#/tadabbur">دفتر التدبّر</a> · <a class="link" href="#/adk/log">سجل الإنجازات</a></p><button class="btn" id="lo">تسجيل الخروج</button></div>`;
   $("#lo").onclick = () => signOut(auth);
 }
 
@@ -699,6 +698,162 @@ function setFocus(on) {
   document.body.classList.toggle("focus", on);
 }
 
+/* ---------- المرحلة الثانية: الأذكار الذكية، التحديات، التدبّر ---------- */
+const KURSI = "اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ";
+const SAYYID = "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ";
+const TAHLEEL = "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ";
+const ASET = {
+  morning: { n: "أذكار الصباح", d: "من الفجر إلى الظهر", items: [
+    { t: KURSI, c: 1, s: "آية الكرسي، سورة البقرة ٢٥٥. من قالها حين يصبح أُجير من الجن حتى يمسي (رواه الحاكم وصححه الألباني)" },
+    { t: "قراءة سورة الإخلاص والفلق والناس", c: 3, s: "رواه أبو داود والترمذي", link: "#/surah/112" },
+    { t: "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", c: 1, s: "رواه مسلم" },
+    { t: "اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ", c: 1, s: "رواه الترمذي" },
+    { t: SAYYID, c: 1, s: "سيد الاستغفار، رواه البخاري" },
+    { t: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", c: 3, s: "رواه أبو داود والترمذي" },
+    { t: "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا", c: 3, s: "رواه أبو داود والترمذي" },
+    { t: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", c: 100, s: "رواه مسلم" },
+    { t: TAHLEEL, c: 10, s: "رواه الترمذي وأحمد" },
+    { t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", c: 10, s: "من صلى عليه صلاة صلى الله عليه بها عشرًا" },
+  ] },
+  evening: { n: "أذكار المساء", d: "من العصر إلى المغرب وما بعده", items: [
+    { t: KURSI, c: 1, s: "آية الكرسي، سورة البقرة ٢٥٥" },
+    { t: "قراءة سورة الإخلاص والفلق والناس", c: 3, s: "رواه أبو داود والترمذي", link: "#/surah/112" },
+    { t: "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", c: 1, s: "رواه مسلم" },
+    { t: "اللَّهُمَّ بِكَ أَمْسَيْنَا وَبِكَ أَصْبَحْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ", c: 1, s: "رواه الترمذي" },
+    { t: SAYYID, c: 1, s: "سيد الاستغفار، رواه البخاري" },
+    { t: "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", c: 3, s: "رواه أبو داود والترمذي" },
+    { t: "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا", c: 3, s: "رواه أبو داود والترمذي" },
+    { t: "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", c: 3, s: "رواه مسلم" },
+    { t: "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", c: 100, s: "رواه مسلم" },
+    { t: "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", c: 10, s: "من صلى عليه صلاة صلى الله عليه بها عشرًا" },
+  ] },
+  after: { n: "أذكار بعد الصلاة", d: "عقب كل صلاة مفروضة", items: [
+    { t: "أَسْتَغْفِرُ اللَّهَ", c: 3, s: "رواه مسلم" },
+    { t: "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", c: 1, s: "رواه مسلم" },
+    { t: "سُبْحَانَ اللَّهِ", c: 33, s: "رواه مسلم" },
+    { t: "الْحَمْدُ لِلَّهِ", c: 33, s: "رواه مسلم" },
+    { t: "اللَّهُ أَكْبَرُ", c: 34, s: "رواه مسلم" },
+    { t: TAHLEEL, c: 1, s: "تمام المئة، رواه مسلم" },
+    { t: KURSI, c: 1, s: "من قرأها دبر كل صلاة لم يمنعه من دخول الجنة إلا الموت (رواه النسائي وصححه الألباني)" },
+  ] },
+  sleep: { n: "أذكار النوم", d: "قبل النوم", items: [
+    { t: KURSI, c: 1, s: "رواه البخاري" },
+    { t: "قراءة سورة الإخلاص والفلق والناس ثم النفث في الكفين ومسح الجسد", c: 3, s: "رواه البخاري", link: "#/surah/112" },
+    { t: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", c: 1, s: "رواه البخاري" },
+    { t: "سُبْحَانَ اللَّهِ", c: 33, s: "رواه البخاري ومسلم" },
+    { t: "الْحَمْدُ لِلَّهِ", c: 33, s: "رواه البخاري ومسلم" },
+    { t: "اللَّهُ أَكْبَرُ", c: 34, s: "رواه البخاري ومسلم" },
+  ] },
+};
+function adkBanner() { const s = curSet(); if (s === "after" || adkDone(s)) return ""; return `<a class="card adk-banner" href="#/adk/${s}"><b>حان وقت ${ASET[s].n}</b><small>اضغط لتبدأ، وحصادك يُسجَّل في سجل الإنجازات.</small></a>`; }
+function curSet() { const h = new Date().getHours(); return h >= 4 && h < 12 ? "morning" : h >= 15 && h < 22 ? "evening" : h >= 22 || h < 4 ? "sleep" : "after"; }
+function adkToday() { data.alog = data.alog || {}; const k = dkey(); data.alog[k] = data.alog[k] || {}; return data.alog[k]; }
+const adkDone = (id, day) => !!((data.alog || {})[day || dkey()] || {})[id] && (data.alog[day || dkey()][id].done);
+function adhkar() {
+  head("الأذكار", true);
+  const cs = curSet();
+  const card = (id) => { const s = ASET[id]; const st = (adkToday()[id] || {}); const done = st.done; const cnt = Object.keys(st.c || {}).length;
+    return `<a class="card aset ${id === cs ? "now" : ""}" href="#/adk/${id}"><div><b>${s.n}</b><small>${s.d}</small></div><span class="ab ${done ? "ok" : ""}">${done ? "اكتملت" : id === cs ? "حان وقتها" : cnt ? "قيد الإنجاز" : "ابدأ"}</span></a>`; };
+  const order = [cs, ...Object.keys(ASET).filter((x) => x !== cs)];
+  view.innerHTML = `<p class="center mut">الأذكار المناسبة لوقتك الآن في الأعلى.</p><div class="list">${order.map(card).join("")}
+    <a class="card aset" href="#/adk/log"><div><b>سجل الإنجازات</b><small>أيامك المتتالية وأوسمتك</small></div><span class="ab">عرض</span></a>
+    <a class="card aset" href="#/adk/general"><div><b>أذكار وأدعية عامة</b><small>قائمة للقراءة</small></div><span class="ab">فتح</span></a></div>
+    <p class="center mut">للتسبيح بعدد، افتح <a href="#/tasbih">السبحة</a>.</p>`;
+}
+function adkSet(id) {
+  if (id === "log") return adkLog();
+  if (id === "general") { head("أذكار وأدعية عامة", true); view.innerHTML = `<div class="list">${DHIKR.map((d) => `<div class="card"><div class="dhikr">${esc(d.t)}</div>${d.s ? `<div class="dhikr-src">${esc(d.s)}</div>` : ""}</div>`).join("")}</div>`; return; }
+  const S = ASET[id]; if (!S) return adhkar();
+  head(S.n, true);
+  const st = (adkToday()[id] = adkToday()[id] || { c: {} });
+  const total = S.items.length;
+  const render = () => {
+    const d = Object.values(st.c).filter((v, i) => true).length;
+    const doneN = S.items.filter((it, i) => (st.c[i] || 0) >= it.c).length;
+    view.innerHTML = `<div class="card"><div class="pbar"><i style="width:${Math.round((doneN / total) * 100)}%"></i></div><p class="center mut" style="margin:6px 0 0">${AR(doneN)} من ${AR(total)} أذكار مكتملة</p></div>
+      <div class="list">${S.items.map((it, i) => { const c = st.c[i] || 0, fin = c >= it.c; return `<div class="card dk ${fin ? "fin" : ""}"><div class="dhikr">${esc(it.t)}</div><div class="dhikr-src">${esc(it.s || "")}${it.link ? ` · <a class="link" href="${it.link}">فتح السورة</a>` : ""}</div>
+        <button class="dk-b" data-i="${i}" ${fin ? "disabled" : ""}>${fin ? "تمّ" : "المتبقي: " + AR(it.c - c)}</button></div>`; }).join("")}</div>
+      <button class="btn ghost small" id="adkRst">إعادة هذه الأذكار لليوم</button>`;
+    view.querySelectorAll(".dk-b").forEach((b) => (b.onclick = () => {
+      const i = +b.dataset.i; st.c[i] = (st.c[i] || 0) + 1; if (navigator.vibrate) navigator.vibrate(10);
+      const nowDone = S.items.every((it, k) => (st.c[k] || 0) >= it.c);
+      if (nowDone && !st.done) { st.done = true; toast("تقبّل الله منك، اكتملت " + S.n); }
+      save(); const y = view.scrollTop; render(); view.scrollTop = y;
+    }));
+    $("#adkRst").onclick = () => { adkToday()[id] = { c: {} }; save(); adkSet(id); };
+  };
+  render();
+}
+function adkLog() {
+  head("سجل الإنجازات", true);
+  const al = data.alog || {};
+  let total = 0, streak = 0; const rows = [];
+  Object.keys(al).forEach((k) => Object.keys(al[k]).forEach((s) => { if (al[k][s].done) total++; }));
+  const anyDay = (d) => Object.keys(al[dkey(d)] || {}).some((s) => al[dkey(d)][s].done);
+  for (let k = 0; k < 400; k++) { const d = new Date(); d.setDate(d.getDate() - k); if (anyDay(d)) streak++; else if (k === 0) continue; else break; }
+  for (let k = 0; k < 14; k++) { const d = new Date(); d.setDate(d.getDate() - k); const sets = Object.keys(ASET).filter((s) => (al[dkey(d)] || {})[s] && al[dkey(d)][s].done); rows.push([d, sets]); }
+  const badges = [["أول إنجاز", total >= 1], ["ثلاثة أيام متتالية", streak >= 3], ["أسبوع كامل", streak >= 7], ["عشر مجموعات", total >= 10], ["ثلاثون يومًا", streak >= 30], ["خمسون مجموعة", total >= 50]];
+  view.innerHTML = `<div class="card plog-sum"><div class="ps"><b>${AR(streak)}</b><small>أيام متتالية</small></div><div class="ps"><b>${AR(total)}</b><small>مجموعات مكتملة</small></div></div>
+    <div class="card"><h3 class="sec" style="margin-top:0">الأوسمة</h3><div class="badges">${badges.map((b) => `<span class="badge ${b[1] ? "on" : ""}">${b[0]}</span>`).join("")}</div></div>
+    <div class="card"><h3 class="sec" style="margin-top:0">آخر أربعة عشر يومًا</h3>${rows.map(([d, s], k) => `<div class="lg-r"><span>${k === 0 ? "اليوم" : k === 1 ? "أمس" : d.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "numeric" })}</span><span>${s.length ? s.map((x) => ASET[x].n.replace("أذكار ", "")).join("، ") : "لا شيء"}</span></div>`).join("")}</div>`;
+}
+
+const CHALS = {
+  kahf: { n: "سبعة أيام مع سورة الكهف", d: "اقرأ سورة الكهف كل يوم لمدة سبعة أيام.", days: 7, kind: "daily", link: "#/surah/18" },
+  fajr: { n: "سبعة أيام على صلاة الفجر في وقتها", d: "سجّل صلاة الفجر كل يوم لمدة سبعة أيام.", days: 7, kind: "daily" },
+  istighfar: { n: "ألف استغفار في أسبوع", d: "أكثر من الاستغفار حتى تبلغ ألف مرة خلال سبعة أيام.", days: 7, kind: "count", target: 1000, unit: "استغفار" },
+  salawat: { n: "ألف صلاة على النبي في أسبوع", d: "صلِّ على النبي ﷺ ألف مرة خلال سبعة أيام.", days: 7, kind: "count", target: 1000, unit: "صلاة" },
+  adhkar: { n: "ثلاثون يومًا مع أذكار الصباح", d: "أتمّ أذكار الصباح كل يوم لمدة ثلاثين يومًا.", days: 30, kind: "daily", auto: "morning" },
+};
+function chalState(id) {
+  const c = CHALS[id], s = (data.chal || {})[id]; if (!s) return null;
+  const start = new Date(s.start + "T00:00:00"), today = new Date(dkey() + "T00:00:00");
+  const day = Math.floor((today - start) / 864e5) + 1;
+  const left = Math.max(0, c.days - day + 1);
+  let done = 0;
+  if (c.kind === "daily") { for (let k = 0; k < c.days; k++) { const d = new Date(start); d.setDate(d.getDate() + k); if (c.auto ? adkDone(c.auto, dkey(d)) : (s.days || {})[dkey(d)]) done++; } }
+  else done = s.n || 0;
+  const goal = c.kind === "daily" ? c.days : c.target;
+  return { c, s, day, left, done, goal, over: day > c.days, ok: done >= goal };
+}
+function challengesView() {
+  head("التحديات", true);
+  data.chal = data.chal || {};
+  const card = (id) => { const st = chalState(id), c = CHALS[id];
+    if (!st) return `<div class="card ch"><b>${c.n}</b><p class="mut">${c.d}</p><button class="btn small" data-start="${id}">ابدأ التحدي</button></div>`;
+    const pct = Math.min(100, Math.round((st.done / st.goal) * 100));
+    const today = dkey();
+    let act = "";
+    if (st.ok) act = '<p class="center" style="color:var(--gold)">أتممتَ التحدي، بارك الله فيك</p>';
+    else if (st.over) act = '<p class="center mut">انتهت المدة، يمكنك إعادة التحدي.</p>';
+    else if (c.kind === "daily" && !c.auto) act = (st.s.days || {})[today] ? '<p class="center mut">سجّلتَ اليوم</p>' : `<button class="btn small" data-day="${id}">أتممتُ اليوم</button>` + (c.link ? ` <a class="btn small ghost" href="${c.link}">فتح السورة</a>` : "");
+    else if (c.auto) act = `<p class="center mut">يُحسب تلقائيًا عند إتمام <a class="link" href="#/adk/${c.auto}">أذكار الصباح</a>.</p>`;
+    else act = `<div class="ch-add"><button class="btn small" data-add="${id}:10">${AR(10)}+</button><button class="btn small" data-add="${id}:33">${AR(33)}+</button><button class="btn small" data-add="${id}:100">${AR(100)}+</button></div>`;
+    return `<div class="card ch on"><b>${c.n}</b><div class="pbar"><i style="width:${pct}%"></i></div><p class="mut" style="margin:6px 0">${c.kind === "count" ? AR(st.done) + " من " + AR(st.goal) + " " + c.unit : AR(st.done) + " من " + AR(st.goal) + " أيام"}${st.over || st.ok ? "" : " · المتبقي " + AR(st.left) + " يوم"}</p>${act}<p><button class="link" data-reset="${id}" style="background:none;border:0;font:inherit;cursor:pointer;color:var(--mut)">إلغاء التحدي</button></p></div>`; };
+  view.innerHTML = `<p class="center mut">اختر تحديًا وابدأ، ويُحفظ تقدمك في حسابك.</p><div class="list">${Object.keys(CHALS).map(card).join("")}</div>`;
+  view.querySelectorAll("[data-start]").forEach((b) => (b.onclick = () => { data.chal[b.dataset.start] = { start: dkey(), days: {}, n: 0 }; save(); challengesView(); }));
+  view.querySelectorAll("[data-day]").forEach((b) => (b.onclick = () => { const s = data.chal[b.dataset.day]; s.days = s.days || {}; s.days[dkey()] = 1; save(); challengesView(); }));
+  view.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => { const [id, n] = b.dataset.add.split(":"); data.chal[id].n = (data.chal[id].n || 0) + +n; save(); const y = view.scrollTop; challengesView(); view.scrollTop = y; }));
+  view.querySelectorAll("[data-reset]").forEach((b) => (b.onclick = () => { delete data.chal[b.dataset.reset]; save(); challengesView(); }));
+}
+
+const TADQ = ["ما الرسالة التي تلمسها في هذه الآيات لحياتك اليوم؟", "أيّ صفة من صفات الله ذُكرت هنا، وكيف تؤثر في سلوكك؟", "ما الذي تطلبه منك هذه الآيات: عملًا أو تركًا أو دعاءً؟", "هل في الآيات نعمة تستحق أن تشكر الله عليها؟", "ما الموقف الذي تذكّرك به هذه الآيات من حياتك؟", "كيف تطبّق ما فهمته من هذه الآيات هذا اليوم؟", "ما الكلمة التي استوقفتك في هذه الصفحة، ولماذا؟", "ما الذي تحتاج أن تتوب منه أو تصلحه بعد قراءة هذه الآيات؟", "أيّ وعدٍ من وعود الله في هذه الآيات تتمسك به؟", "من تحب أن تشاركه معنى هذه الآيات؟"];
+const TADS = { 1: "كيف تستشعر أنك تخاطب ربك حين تقول: إياك نعبد وإياك نستعين؟", 18: "ما الدرس من قصة أصحاب الكهف وصاحب الجنتين وموسى والخضر في الثبات على الإيمان وطلب العلم؟", 36: "ما الدليل على البعث والتوحيد الذي يلفت نظرك في هذه السورة؟", 55: "أيّ نعمة من نعم الله في هذه السورة تقصّر في شكرها؟", 67: "كيف يغيّر استحضارك أنّ الله خلق الموت والحياة ليبلوك أيّكم أحسن عملًا؟", 112: "ماذا يعني لك أن الله الأحد الصمد؟", 113: "مما تحتاج أن تستعيذ بالله اليوم؟", 114: "ما الوساوس التي تحتاج أن تستعيذ بالله منها؟" };
+function tadabbur(p, firstSurah) {
+  const q = TADS[firstSurah] && Math.floor(Math.random() * 3) === 0 ? TADS[firstSurah] : (TADS[firstSurah] && p % 2 === 0 ? TADS[firstSurah] : TADQ[p % TADQ.length]);
+  data.tad = data.tad || {};
+  const sh = document.createElement("div"); sh.className = "sheet"; sh.innerHTML = `<div class="sheet-in"><b style="color:var(--gold)">تدبّر</b><p class="tq">${esc(q)}</p><textarea id="tNote" rows="4" placeholder="اكتب تأملك هنا (اختياري)">${esc((data.tad[p] || {}).note || "")}</textarea><div class="p-ctl"><button class="btn small" id="tSave">حفظ</button><button class="btn small ghost" id="tClose">إغلاق</button></div><p class="center"><a class="link" href="#/tadabbur" id="tAll">دفتر التدبّر</a></p></div>`;
+  document.body.appendChild(sh);
+  const close = () => sh.remove();
+  sh.querySelector("#tClose").onclick = close; sh.querySelector("#tAll").onclick = close;
+  sh.querySelector("#tSave").onclick = () => { const v = sh.querySelector("#tNote").value.trim(); if (v) { data.tad[p] = { q, note: v, d: dkey() }; } else delete data.tad[p]; save(); toast("تم الحفظ"); close(); };
+}
+function tadView() {
+  head("دفتر التدبّر", true);
+  const ks = Object.keys(data.tad || {}).sort((a, b) => b - a);
+  view.innerHTML = ks.length ? `<div class="list">${ks.map((p) => `<a class="card" href="#/page/${p}" style="text-decoration:none;color:inherit"><div class="dhikr-src">صفحة ${AR(p)} · ${esc(data.tad[p].d || "")}</div><p class="mut" style="margin:4px 0">${esc(data.tad[p].q)}</p><div>${esc(data.tad[p].note)}</div></a>`).join("")}</div>` : '<p class="center mut">لا توجد ملاحظات بعد. افتح أي صفحة من المصحف واضغط «تدبّر».</p>';
+}
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
@@ -717,6 +872,9 @@ function route() {
   else if (r === "surah") surah(+id, +id2 || 1);
   else if (r === "page") pageView(+id);
   else if (r === "names") namesView();
+  else if (r === "adk") adkSet(id);
+  else if (r === "challenges") challengesView();
+  else if (r === "tadabbur") tadView();
   else if (r === "plog") plogView();
   else if (r === "reciters") reciters();
   else if (r === "reciter") reciterSurahs(id);
