@@ -302,7 +302,7 @@ async function surah(n, startAyah) {
     const marked = new Set(data.bookmarks.map((b) => b.n + ":" + b.a));
     let ay = d.ayahs.map((a) => ({ ...a }));
     const BSM = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
-    if (d.number !== 1 && d.number !== 9 && ay[0]) ay[0].text = ay[0].text.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/, "");
+    if (d.number !== 1 && d.number !== 9 && ay[0] && ay[0].text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/\u0671/g, "\u0627").startsWith("بسم")) ay[0].text = ay[0].text.split(" ").slice(4).join(" ");
     const mz = data.mushaf || { theme: "ivory", size: 2 };
     const THEMES = [["ivory", "العاجي"], ["sepia", "الرقّ"], ["green", "الزمرّد"], ["night", "الليل"], ["royal", "الأزرق الملكي"], ["rose", "الوردي"]];
     view.innerHTML = `<div class="rd-tools"><a class="btn small" href="#/listen/${esc(data.reciter || "mq-abdulbasit")}/${d.number}">استماع بصوت ${esc(reciterName(data.reciter || "mq-abdulbasit"))}</a>
@@ -314,7 +314,12 @@ async function surah(n, startAyah) {
       ${d.number !== 9 && d.number !== 1 ? `<div class="bsm">${BSM}</div>` : ""}
       <div class="mtext">${ay.map((a) => `<span class="ay" id="a${a.numberInSurah}" data-a="${a.numberInSurah}">${esc(a.text)}<span class="n ${marked.has(d.number + ":" + a.numberInSurah) ? "mk" : ""}" data-a="${a.numberInSurah}">${AR(a.numberInSurah)}</span></span>`).join(" ")}</div>
       </div></div>
+      <div class="snav" id="snav"></div>
       <p class="center mut">اضغط على رقم الآية لحفظها في المحفوظات. يُحفظ موضع توقفك تلقائيًا. النص: المصحف العثماني (من واجهة القرآن الكريم المفتوحة).</p>`;
+    getSurahs().then((L) => {
+      const p = L.find((x) => x.number === d.number - 1), q = L.find((x) => x.number === d.number + 1);
+      $("#snav").innerHTML = (p ? `<a class="btn small ghost" href="#/surah/${p.number}">→ السورة السابقة: ${esc(p.name)}</a>` : "<span></span>") + (q ? `<a class="btn small" href="#/surah/${q.number}">السورة التالية: ${esc(q.name)} ←</a>` : "<span></span>");
+    }).catch(() => {});
     const applyMz = () => { const m = $("#mushaf"); m.className = `mushaf t-${mz.theme} s-${mz.size}`; view.querySelectorAll(".tchip").forEach((c) => c.classList.toggle("on", c.dataset.t === mz.theme)); data.mushaf = mz; save(); };
     view.querySelectorAll(".tchip").forEach((c) => (c.onclick = () => { mz.theme = c.dataset.t; applyMz(); }));
     $("#szUp").onclick = () => { if (mz.size < 4) { mz.size++; applyMz(); } };
