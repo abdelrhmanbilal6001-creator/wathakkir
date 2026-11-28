@@ -131,6 +131,107 @@ const reciterBase = (id) => (RECITERS.find((r) => r[0] === id) || [])[2];
 const reciterName = (id) => (RECITERS.find((r) => r[0] === id) || RECITERS[0])[1];
 
 /* ---------- Icons (3D-style, inline SVG) ---------- */
+const NAMES = [
+["الرَّحْمَنُ","ذو الرحمة الواسعة التي تعمّ جميع المخلوقات."],
+["الرَّحِيمُ","الذي يوصل رحمته إلى عباده المؤمنين."],
+["الْمَلِكُ","المالك لكل شيء، المتصرف في ملكه كيف يشاء."],
+["الْقُدُّوسُ","المنزَّه عن كل نقص وعيب."],
+["السَّلَامُ","السالم من كل عيب ونقص، ومنه السلامة لعباده."],
+["الْمُؤْمِنُ","الذي يصدّق رسله بالآيات، ويؤمّن عباده من الظلم."],
+["الْمُهَيْمِنُ","الرقيب الشاهد على كل شيء، الحافظ له."],
+["الْعَزِيزُ","الغالب الذي لا يُغلب، القويّ الذي لا يُقهر."],
+["الْجَبَّارُ","الذي يجبر الكسير، وله القهر والعلو."],
+["الْمُتَكَبِّرُ","المتعالي عن صفات الخلق، ذو الكبرياء."],
+["الْخَالِقُ","الذي أوجد الخلق من العدم وقدّرهم."],
+["الْبَارِئُ","الذي خلق الخلق سليمًا من التفاوت والعيب."],
+["الْمُصَوِّرُ","الذي صوّر المخلوقات على هيئات مختلفة."],
+["الْغَفَّارُ","كثير المغفرة يستر الذنوب مرة بعد مرة."],
+["الْقَهَّارُ","الغالب لكل شيء، الذي خضع له كل شيء."],
+["الْوَهَّابُ","كثير العطاء، يعطي بلا مقابل."],
+["الرَّزَّاقُ","الذي يرزق جميع المخلوقات ويكفيهم."],
+["الْفَتَّاحُ","الذي يفتح أبواب الرزق والرحمة، ويحكم بين عباده."],
+["الْعَلِيمُ","الذي أحاط علمه بكل شيء ظاهرًا وباطنًا."],
+["الْقَابِضُ","الذي يقبض الرزق والأرواح بحكمته."],
+["الْبَاسِطُ","الذي يبسط الرزق والرحمة لمن يشاء."],
+["الْخَافِضُ","الذي يخفض من يشاء بعدله."],
+["الرَّافِعُ","الذي يرفع من يشاء بفضله."],
+["الْمُعِزُّ","الذي يعزّ من يشاء من عباده."],
+["الْمُذِلُّ","الذي يُذلّ من يشاء بعدله وحكمته."],
+["السَّمِيعُ","الذي يسمع كل صوت، سرًّا كان أو جهرًا."],
+["الْبَصِيرُ","الذي يرى كل شيء، دقيقه وجليله."],
+["الْحَكَمُ","الذي يحكم بين خلقه بالحق، وإليه الحكم."],
+["الْعَدْلُ","المنزّه عن الظلم، يضع كل شيء في موضعه."],
+["اللَّطِيفُ","الرفيق بعباده، العالم بدقائق الأمور."],
+["الْخَبِيرُ","العالم ببواطن الأمور وخفاياها."],
+["الْحَلِيمُ","الذي لا يعجل بالعقوبة، ويمهل عباده."],
+["الْعَظِيمُ","الذي له العظمة والجلال في ذاته وصفاته."],
+["الْغَفُورُ","الذي يستر الذنوب ويتجاوز عنها."],
+["الشَّكُورُ","الذي يثيب على العمل القليل بالجزاء الكثير."],
+["الْعَلِيُّ","الذي له العلو المطلق ذاتًا وقدرًا وقهرًا."],
+["الْكَبِيرُ","الذي له الكبرياء، وكل شيء دونه."],
+["الْحَفِيظُ","الذي يحفظ خلقه وأعمالهم، ولا يغيب عنه شيء."],
+["الْمُقِيتُ","الذي يعطي كل مخلوق قوته وما يحتاج إليه."],
+["الْحَسِيبُ","الكافي عباده، والمحاسب لهم على أعمالهم."],
+["الْجَلِيلُ","ذو الجلال والعظمة وكمال الصفات."],
+["الْكَرِيمُ","كثير الخير والعطاء، يعطي بلا حساب."],
+["الرَّقِيبُ","الذي يراقب أعمال عباده، لا يغفل عنهم."],
+["الْمُجِيبُ","الذي يجيب دعوة الداعي إذا دعاه."],
+["الْوَاسِعُ","الذي وسع علمه ورحمته وفضله كل شيء."],
+["الْحَكِيمُ","الذي يضع الأمور مواضعها، وله الحكمة البالغة."],
+["الْوَدُودُ","الذي يحب أولياءه ويحبونه."],
+["الْمَجِيدُ","ذو المجد والعظمة والكرم الواسع."],
+["الْبَاعِثُ","الذي يبعث الخلق يوم القيامة، ويبعث الرسل."],
+["الشَّهِيدُ","المطّلع على كل شيء، الشاهد على أعمال العباد."],
+["الْحَقُّ","الثابت وجوده، وكل ما سواه زائل."],
+["الْوَكِيلُ","الذي يتولى أمور عباده ويكفيهم، ومن توكل عليه كفاه."],
+["الْقَوِيُّ","الذي له القوة الكاملة، لا يعجزه شيء."],
+["الْمَتِينُ","شديد القوة الذي لا يلحقه ضعف."],
+["الْوَلِيُّ","الناصر والمتولي لأمور المؤمنين."],
+["الْحَمِيدُ","المحمود في ذاته وأفعاله وصفاته."],
+["الْمُحْصِي","الذي أحصى كل شيء عددًا، فلا يخفى عليه شيء."],
+["الْمُبْدِئُ","الذي بدأ خلق الأشياء وأوجدها ابتداءً."],
+["الْمُعِيدُ","الذي يعيد الخلق بعد فنائهم."],
+["الْمُحْيِي","الذي يهب الحياة للمخلوقات."],
+["الْمُمِيتُ","الذي يُنهي حياة الخلق بأمره."],
+["الْحَيُّ","الذي له الحياة الكاملة التي لا يلحقها فناء."],
+["الْقَيُّومُ","القائم بنفسه، المقيم لغيره."],
+["الْوَاجِدُ","الغني الذي لا يفقد شيئًا ولا يعجزه شيء."],
+["الْمَاجِدُ","الواسع الكرم، العظيم الشأن."],
+["الْوَاحِدُ","المتفرد بالكمال، لا شريك له."],
+["الْأَحَدُ","الذي لا مثيل له ولا نظير."],
+["الصَّمَدُ","الذي يقصده الخلق في حاجاتهم، وهو غني عنهم."],
+["الْقَادِرُ","الذي لا يعجزه شيء، يفعل ما يشاء."],
+["الْمُقْتَدِرُ","كامل القدرة، لا يمتنع عليه شيء."],
+["الْمُقَدِّمُ","الذي يقدّم من يشاء بحكمته."],
+["الْمُؤَخِّرُ","الذي يؤخّر من يشاء بحكمته."],
+["الْأَوَّلُ","الذي ليس قبله شيء."],
+["الْآخِرُ","الذي ليس بعده شيء."],
+["الظَّاهِرُ","الذي ليس فوقه شيء، الظاهر بأدلته."],
+["الْبَاطِنُ","الذي ليس دونه شيء، المحيط بالخفايا."],
+["الْوَالِي","المتصرف في خلقه، المدبر لأمورهم."],
+["الْمُتَعَالِي","المتنزّه عن كل نقص، العالي على خلقه."],
+["الْبَرُّ","كثير الإحسان واللطف بعباده."],
+["التَّوَّابُ","الذي يقبل توبة التائبين ويوفّق لها."],
+["الْمُنْتَقِمُ","الذي يعاقب من يستحق العقاب بعدله."],
+["الْعَفُوُّ","الذي يمحو الذنوب ويتجاوز عن العقوبة."],
+["الرَّؤُوفُ","شديد الرحمة والرأفة بعباده."],
+["مَالِكُ الْمُلْكِ","المتصرف في ملكه كيف يشاء، يؤتي الملك من يشاء."],
+["ذُو الْجَلَالِ وَالْإِكْرَامِ","صاحب العظمة والكبرياء، وصاحب الفضل والإكرام."],
+["الْمُقْسِطُ","العادل الذي ينصف المظلوم من الظالم."],
+["الْجَامِعُ","الذي يجمع الخلق ليوم الحساب، ويجمع الكمال لنفسه."],
+["الْغَنِيُّ","المستغني عن كل أحد، وكل أحد محتاج إليه."],
+["الْمُغْنِي","الذي يغني من يشاء من عباده."],
+["الْمَانِعُ","الذي يمنع عن عباده ما يضرّهم بحكمته."],
+["الضَّارُّ","الذي يقدّر الضرر على من يشاء بحكمته."],
+["النَّافِعُ","الذي يقدّر النفع والخير لمن يشاء."],
+["النُّورُ","الذي نوّر السماوات والأرض، ومنه الهداية."],
+["الْهَادِي","الذي يهدي عباده إلى الحق وإلى مصالحهم."],
+["الْبَدِيعُ","الذي أبدع الخلق على غير مثال سابق."],
+["الْبَاقِي","الذي لا يفنى، الدائم بلا انتهاء."],
+["الْوَارِثُ","الذي يبقى بعد فناء الخلق، وترجع إليه الأملاك."],
+["الرَّشِيدُ","الذي أرشد الخلق، وتصرفاته كلها سديدة."],
+["الصَّبُورُ","الذي لا يعاجل العصاة بالعقوبة، بل يمهلهم."],
+];
 const ICONS = {
   quran: '<path d="M32 18c-6-4-14-5-22-3v30c8-2 16-1 22 3z" fill="url(#gGold)"/><path d="M32 18c6-4 14-5 22-3v30c-8-2-16-1-22 3z" fill="url(#gGold2)"/><path d="M32 18v30" stroke="#8a6a1f" stroke-width="2"/><path d="M14 22c5-1 10 0 14 2M14 30c5-1 10 0 14 2M50 22c-5-1-10 0-14 2M50 30c-5-1-10 0-14 2" stroke="#fff8" stroke-width="2" fill="none" stroke-linecap="round"/>',
   reciters: '<path d="M12 38V32a20 20 0 0 1 40 0v6" fill="none" stroke="url(#gGold)" stroke-width="5" stroke-linecap="round"/><rect x="8" y="36" width="12" height="18" rx="6" fill="url(#gBlue)"/><rect x="44" y="36" width="12" height="18" rx="6" fill="url(#gBlue)"/><ellipse cx="12" cy="41" rx="2.5" ry="4" fill="#fff6"/><ellipse cx="48" cy="41" rx="2.5" ry="4" fill="#fff6"/>',
@@ -140,6 +241,8 @@ const ICONS = {
   tasbih: '<g fill="url(#gGold)"><circle cx="32" cy="10" r="5"/><circle cx="46" cy="16" r="5"/><circle cx="52" cy="30" r="5"/><circle cx="46" cy="44" r="5"/><circle cx="18" cy="44" r="5"/><circle cx="12" cy="30" r="5"/><circle cx="18" cy="16" r="5"/></g><circle cx="32" cy="50" r="5" fill="url(#gGold2)"/><path d="M32 55v7" stroke="#c9a95a" stroke-width="3" stroke-linecap="round"/><g fill="#fff7"><circle cx="30.5" cy="8.5" r="1.5"/><circle cx="44.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></g>',
   bookmarks: '<path d="M16 8h32a3 3 0 0 1 3 3v46l-19-13-19 13V11a3 3 0 0 1 3-3z" fill="url(#gGold)"/><path d="M22 14h20" stroke="#fff8" stroke-width="3" stroke-linecap="round"/>',
   me: '<circle cx="32" cy="22" r="11" fill="url(#gGold)"/><path d="M10 56c2-14 12-20 22-20s20 6 22 20z" fill="url(#gBlue)"/><ellipse cx="28" cy="18" rx="4" ry="3" fill="#fff6"/>',
+  plog: '<rect x="12" y="8" width="40" height="48" rx="5" fill="url(#gBlue)" stroke="url(#gGold)" stroke-width="3"/><path d="M20 22l4 4 7-8M20 36l4 4 7-8M20 50h24" fill="none" stroke="url(#gGold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24h10M36 38h10" stroke="#fff9" stroke-width="3" stroke-linecap="round"/>',
+  names: '<path d="M32 4l7 11 13-2-2 13 11 7-11 7 2 13-13-2-7 11-7-11-13 2 2-13-11-7 11-7-2-13 13 2z" fill="url(#gGold)"/><circle cx="32" cy="32" r="12" fill="url(#gBlue)"/><path d="M26 34c3 4 9 4 12 0M32 24v6" stroke="url(#gGold)" stroke-width="3" fill="none" stroke-linecap="round"/>',
   home: '<path d="M8 30L32 10l24 20v24a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="url(#gGold)"/><rect x="26" y="38" width="12" height="19" rx="2" fill="#0a1a33"/>'
 };
 const ic = (n, s = 56) => `<svg class="i3d" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -249,6 +352,7 @@ async function home() {
     </div>
     <div class="hero-art">${ic("quran", 96)}</div>
   </section>
+  <a class="card name-mini" href="#/names"><span class="nh-l">اسم اليوم</span><b>${esc(nameOfDay().n[0])}</b><small>${esc(nameOfDay().n[1])}</small></a>
   <h3 class="sec">أنوار الإيمان بين يديك</h3>
   <div class="grid">
     <a class="tile" href="#/quran">${ic("quran")}<b>المصحف</b></a>
@@ -256,6 +360,8 @@ async function home() {
     <a class="tile" href="#/adhkar">${ic("adhkar")}<b>الأذكار</b></a>
     <a class="tile" href="#/prayer">${ic("prayer")}<b>الصلاة</b></a>
     <a class="tile" href="#/qibla">${ic("qibla")}<b>القبلة</b></a>
+    <a class="tile" href="#/plog">${ic("plog")}<b>سجل الصلاة</b></a>
+    <a class="tile" href="#/names">${ic("names")}<b>أسماء الله الحسنى</b></a>
     <a class="tile" href="#/tasbih">${ic("tasbih")}<b>السبحة</b><span class="s">${AR(data.tasbih.total || 0)}</span></a>
     <a class="tile" href="#/bookmarks">${ic("bookmarks")}<b>المحفوظات</b><span class="s">${AR(data.bookmarks.length)} آية</span></a>
     <a class="tile" href="#/me">${ic("me")}<b>حسابي</b></a>
@@ -438,11 +544,11 @@ async function pageView(p) {
   flipDir = 0;
   view.innerHTML = `<div class="rdbar"><a class="btn small" href="#/listen/${esc(rec)}/${sn0}">استماع</a>
       <button class="icon txt" id="bkCur">الآية الحالية</button>
-      <button class="icon txt" id="thBtn">السمات</button><button class="icon txt" id="mdBtn">${tmode ? "قراءة فقط" : "التفسير"}</button>
+      <button class="icon txt" id="thBtn">السمات</button><button class="icon txt" id="fxBtn">تركيز</button><button class="icon txt" id="mdBtn">${tmode ? "قراءة فقط" : "التفسير"}</button>
       <button class="icon txt" id="szDn" aria-label="تصغير الخط">أ-</button><button class="icon txt" id="szUp" aria-label="تكبير الخط">أ+</button></div>
     <div class="themes" id="themes" hidden>${THEMES.map((t) => `<button class="tchip t-${t[0]} ${mz.theme === t[0] ? "on" : ""}" data-t="${t[0]}">${t[1]}</button>`).join("")}</div>
     <div class="mushaf t-${mz.theme} pg" id="mushaf"><div class="mframe ${anim}" id="mframe"><div class="mbody" id="mbody">${body}</div></div></div>
-    ${tmode ? `<div class="tafs" id="tafs"><div class="tabs"><button class="tab on" data-e="ar.muyassar">التفسير الميسر</button><button class="tab" data-e="ar.jalalayn">تفسير الجلالين</button></div><div class="tbody" id="tbody"><p class="mut center">جاري تحميل التفسير…</p></div></div>` : ""}<div class="pgfoot"><button class="btn small ghost" id="pgPrev">السابقة</button>
+    ${tmode ? `<div class="tafs" id="tafs"><div class="tabs"><button class="tab on" data-e="ar.muyassar">التفسير الميسر</button><button class="tab" data-e="ar.jalalayn">تفسير الجلالين</button></div><div class="tbody" id="tbody"><p class="mut center">جاري تحميل التفسير…</p></div></div>` : ""}<button class="fx" id="fxOff">إنهاء وضع التركيز</button><div class="pgfoot"><button class="btn small ghost" id="pgPrev">السابقة</button>
       <div class="pgno"><b>${AR(p)}</b> / ${AR(604)}<br><small>الجزء ${AR(first.juz)} · ${esc(names.join("، "))}</small></div>
       <button class="btn small" id="pgNext">التالية</button></div>
     <div class="snav2"><a href="#/surah/${Math.max(1, sn0 - 1)}" class="mut">السورة السابقة</a><a href="#/surah/${Math.min(114, ayahs[ayahs.length - 1].surah.number + 1)}" class="mut">السورة التالية</a></div>`;
@@ -476,6 +582,8 @@ async function pageView(p) {
   let tries = 0; const iv = setInterval(() => { if (shownPage !== p || ++tries > 25) clearInterval(iv); else shrink(); }, 400);
   const apply = () => { $("#mushaf").className = `mushaf t-${mz.theme} pg`; view.querySelectorAll(".tchip").forEach((c) => c.classList.toggle("on", c.dataset.t === mz.theme)); data.mushaf = mz; save(); fit(); };
   view.querySelectorAll(".tchip").forEach((c) => (c.onclick = () => { mz.theme = c.dataset.t; apply(); }));
+  $("#fxBtn").onclick = () => { setFocus(true); requestAnimationFrame(fit); setTimeout(fit, 200); };
+  $("#fxOff").onclick = () => { setFocus(false); requestAnimationFrame(fit); setTimeout(fit, 200); };
   $("#thBtn").onclick = () => { const t = $("#themes"); t.hidden = !t.hidden; fit(); };
   $("#szUp").onclick = () => { if (mz.size < 4) { mz.size++; apply(); } };
   $("#szDn").onclick = () => { if (mz.size > 1) { mz.size--; apply(); } };
@@ -545,10 +653,56 @@ function me() {
   $("#lo").onclick = () => signOut(auth);
 }
 
+/* ---------- المرحلة الأولى: أسماء الله الحسنى، سجل الصلاة، وضع التركيز ---------- */
+const dkey = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function nameOfDay() {
+  const n = new Date(), a = new Date(n.getFullYear(), n.getMonth(), n.getDate()), b = new Date(n.getFullYear(), 0, 1);
+  const i = Math.round((a - b) / 864e5) % 99;
+  return { i, n: NAMES[i] };
+}
+function namesView() {
+  head("أسماء الله الحسنى", true);
+  const t = nameOfDay();
+  view.innerHTML = `<div class="card orn name-hero"><div class="nh-l">اسم اليوم</div><div class="nh-n">${esc(t.n[0])}</div><div class="nh-m">${esc(t.n[1])}</div><div class="nh-i">${AR(t.i + 1)} من ${AR(99)}</div></div>
+    <h3 class="sec">الأسماء التسعة والتسعون</h3>
+    <div class="nlist">${NAMES.map((x, i) => `<button class="nrow" data-i="${i}"><span class="num">${AR(i + 1)}</span><span class="grow"><b>${esc(x[0])}</b><small class="nm" hidden>${esc(x[1])}</small></span></button>`).join("")}</div>`;
+  view.querySelectorAll(".nrow").forEach((b) => (b.onclick = () => { const m = b.querySelector(".nm"); m.hidden = !m.hidden; b.classList.toggle("open", !m.hidden); }));
+}
+const SALAT = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+function plogView() {
+  head("سجل الصلاة", true);
+  data.plog = data.plog || {};
+  const days = [];
+  for (let k = 0; k < 7; k++) { const d = new Date(); d.setDate(d.getDate() - k); days.push(d); }
+  const get = (d) => data.plog[dkey(d)] || [0, 0, 0, 0, 0];
+  const cnt = (d) => get(d).reduce((s, v) => s + (v ? 1 : 0), 0);
+  const label = (d, k) => (k === 0 ? "اليوم" : k === 1 ? "أمس" : d.toLocaleDateString("ar-EG", { weekday: "long" }));
+  const tot = days.reduce((s, d) => s + cnt(d), 0);
+  let streak = 0; for (let k = 0; k < 365; k++) { const d = new Date(); d.setDate(d.getDate() - k); const c = (data.plog[dkey(d)] || []).filter(Boolean).length; if (c === 5) streak++; else if (k === 0) continue; else break; }
+  const pct = Math.round((tot / 35) * 100);
+  view.innerHTML = `<div class="card plog-sum"><div class="ps"><b>${AR(cnt(days[0]))}</b> / ${AR(5)}<small>صلوات اليوم</small></div><div class="ps"><b>${AR(pct)}٪</b><small>نسبة الأسبوع</small></div><div class="ps"><b>${AR(streak)}</b><small>أيام متتالية كاملة</small></div></div>
+    <div class="card"><div class="pl-h"><span></span>${SALAT.map((s) => `<span>${s}</span>`).join("")}</div>
+    ${days.map((d, k) => `<div class="pl-r"><span class="pl-d">${label(d, k)}</span>${get(d).map((v, j) => `<button class="pl-c ${v ? "on" : ""}" data-k="${k}" data-j="${j}" aria-label="${SALAT[j]}" aria-pressed="${v ? "true" : "false"}"></button>`).join("")}</div>`).join("")}</div>
+    <div class="card"><h3 class="sec" style="margin-top:0">إحصاء الأسبوع</h3>
+    ${days.slice().reverse().map((d) => `<div class="bar-r"><span class="bl">${d.toLocaleDateString("ar-EG", { weekday: "short" })}</span><span class="bt"><i style="width:${cnt(d) * 20}%"></i></span><span class="bv">${AR(cnt(d))}</span></div>`).join("")}
+    <p class="center mut">المجموع: ${AR(tot)} من ${AR(35)} صلاة</p></div>
+    <p class="center mut">اضغط على الدائرة لتسجيل الصلاة، ويمكنك تعديل أيام الأسبوع الماضية.</p>`;
+  view.querySelectorAll(".pl-c").forEach((b) => (b.onclick = () => {
+    const d = days[+b.dataset.k], key = dkey(d), arr = (data.plog[key] || [0, 0, 0, 0, 0]).slice(), j = +b.dataset.j;
+    arr[j] = arr[j] ? 0 : 1; data.plog[key] = arr;
+    const cut = new Date(); cut.setDate(cut.getDate() - 120); const ck = dkey(cut);
+    Object.keys(data.plog).forEach((x) => { if (x < ck) delete data.plog[x]; });
+    save(); plogView();
+  }));
+}
+function setFocus(on) {
+  document.body.classList.toggle("focus", on);
+}
+
 /* ---------- Router ---------- */
 function route() {
   if (!user) return;
-  view.classList.remove("rd"); shownPage = null; window.onkeydown = null;
+  view.classList.remove("rd"); shownPage = null; window.onkeydown = null; setFocus(false);
   const h = location.hash.replace(/^#/, "") || "/";
   const [, r, id, id2] = h.split("/");
   document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && (r === "surah" || r === "page" || r === "qlist")) || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
@@ -562,6 +716,8 @@ function route() {
   else if (r === "qlist") qlist(id);
   else if (r === "surah") surah(+id, +id2 || 1);
   else if (r === "page") pageView(+id);
+  else if (r === "names") namesView();
+  else if (r === "plog") plogView();
   else if (r === "reciters") reciters();
   else if (r === "reciter") reciterSurahs(id);
   else if (r === "listen") listen(id, +id2);
