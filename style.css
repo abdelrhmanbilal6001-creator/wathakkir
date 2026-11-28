@@ -186,3 +186,13 @@ body.focus .fx{display:block;align-self:center;background:transparent;border:1px
 body.focus .view.rd{padding:6px 8px}
 body.focus .pgfoot .btn.small{opacity:.55}
 .pl-c.on::after{content:"";width:9px;height:16px;border:solid #0b1f3f;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+
+.aset{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:inherit}.aset small{display:block;color:var(--mut);font-size:13px}.aset.now{border-color:var(--gold);box-shadow:0 0 0 2px #e6c97a44}
+.ab{flex:none;border:1px solid var(--gold2);color:var(--gold);border-radius:14px;padding:4px 12px;font-size:13px}.ab.ok{background:var(--gold);color:#0b1f3f}
+.pbar{height:12px;border-radius:6px;background:#0b1f3f;border:1px solid var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#c9a95a,#f3dc95)}
+.dk .dhikr{font-family:"Amiri","Amiri Quran",serif;font-size:21px;line-height:2}.dk-b{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--gold2);background:linear-gradient(180deg,#f3dc95,#c9a95a);color:#0b1f3f;font:inherit;font-size:16px;font-weight:700;cursor:pointer}.dk.fin{opacity:.6}.dk.fin .dk-b{background:transparent;color:var(--gold)}
+.badges{display:flex;flex-wrap:wrap;gap:8px}.badge{border:1px dashed var(--line);color:var(--mut);border-radius:14px;padding:5px 12px;font-size:13px}.badge.on{border:1px solid var(--gold);color:#0b1f3f;background:linear-gradient(180deg,#f3dc95,#c9a95a)}
+.lg-r{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #1b3566;font-size:14px}.lg-r span:last-child{color:var(--gold);text-align:left}
+.ch.on{border-color:var(--gold2)}.ch-add{display:flex;gap:8px}.ch-add .btn{flex:1}
+.adk-banner{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit;text-align:center;margin:10px 0;border-color:var(--gold)}.adk-banner b{color:var(--gold);font-size:18px}.adk-banner small{color:var(--mut)}
+.sheet{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-end}.sheet-in{width:100%;max-width:760px;margin:0 auto;background:var(--n1);border-top:2px solid var(--gold2);border-radius:20px 20px 0 0;padding:16px 16px 24px;display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow-y:auto}.tq{font-size:19px;line-height:1.9;margin:0}.sheet textarea{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid var(--gold2);background:#fffdf5;color:#1d2433;font:inherit;padding:10px}
