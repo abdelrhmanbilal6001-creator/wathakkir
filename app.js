@@ -419,7 +419,7 @@ function route() {
   const [, r, id, id2] = h.split("/");
   document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && r === "surah") || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
   if (r !== "listen") stopAudio();
-  window.scrollTo(0, 0);
+  view.scrollTop = 0;
   if (!r) home();
   else if (r === "prayer") prayer();
   else if (r === "qibla") qibla();
