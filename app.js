@@ -95,7 +95,6 @@ function enterGuest() {
   $("#auth").hidden = true; $("#app").hidden = false; $("#logoutBtn").textContent = "دخول";
   try { applyNight(); } catch {}
   route();
-  if ((aset()).on) adInit();
 }
 $("#guestBtn").onclick = enterGuest;
 $("#legalLink").onclick = () => {
@@ -794,7 +793,7 @@ function bookmarks() {
 function me() {
   head("حسابي", true);
   if (!user) {
-    view.innerHTML = `<div class="card"><p><b>تتصفح الآن دون حساب</b></p><p class="mut">يمكنك قراءة القرآن والأذكار والمكتبة وبقية الأقسام دون تسجيل، وتُحفظ بياناتك على هذا الجهاز فقط. أنشئ حساب لمزامنتها واستخدام الختمة المشتركة.</p>
+    view.innerHTML = `<div class="card"><p><b>تتصفح الآن دون حساب</b></p><p class="mut">يمكنك قراءة المصحف دون تسجيل، وتُحفظ بياناتك على هذا الجهاز فقط. أنشئ حسابًا أو سجّل الدخول لفتح بقية الأقسام: الأذكار والصلاة والقرّاء والمكتبة والسبحة وغيرها.</p>
     <p><a class="link" href="#/tadabbur">دفتر التدبّر</a> · <a class="link" href="#/adk/log">سجل الإنجازات</a></p><button class="btn" id="lo">تسجيل الدخول أو إنشاء حساب</button></div>`;
     $("#lo").onclick = () => $("#logoutBtn").click(); return;
   }
@@ -1441,7 +1440,7 @@ const LEGAL_HTML = `<div class="legal"><h3>سياسة الخصوصية</h3>
 function legalView() { head("الخصوصية والشروط", true); view.innerHTML = `<div class="card">${LEGAL_HTML}</div>`; }
 function needLogin(t) {
   head(t, true);
-  view.innerHTML = '<div class="card center"><p>هذه الميزة تحتاج إلى حساب، لأن بياناتها تُحفظ على الخادم وتُشارَك مع الآخرين.</p><button class="btn" id="nlBtn">تسجيل الدخول أو إنشاء حساب</button></div>';
+  view.innerHTML = '<div class="card center"><p>هذا القسم يحتاج إلى حساب. التصفّح بدون حساب متاح للمصحف فقط.</p><button class="btn" id="nlBtn">تسجيل الدخول أو إنشاء حساب</button></div>';
   $("#nlBtn").onclick = () => $("#logoutBtn").click();
 }
 function route() {
@@ -1451,7 +1450,8 @@ function route() {
   const [, r, id, id2] = h.split("/");
   document.querySelectorAll(".bar a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "home") || (a.dataset.r === "quran" && (r === "surah" || r === "page" || r === "qlist")) || (a.dataset.r === "reciters" && (r === "reciter" || r === "listen"))));
   view.scrollTop = 0;
-  if (!r) home();
+  if (!user && r && !["quran", "qlist", "surah", "page", "menu", "me", "legal"].includes(r)) needLogin("تسجيل الدخول");
+  else if (!r) home();
   else if (r === "prayer") prayer();
   else if (r === "qibla") qibla();
   else if (r === "adhkar") adhkar();
