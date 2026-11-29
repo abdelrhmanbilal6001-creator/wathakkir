@@ -305,3 +305,8 @@ html,body{background:linear-gradient(170deg,#dcba58,#d2ab45 55%,#d8b350) fixed!i
 .hero .btn,.hero button,.hero a.btn{background:linear-gradient(180deg,#4a3002,#241601)!important;color:#fbe9a6!important}
 .hero h2,.hero h3,.hero p,.hero .tq{color:#241601!important}
 .hero-btn{background:linear-gradient(180deg,#4a3002,#241601)!important;color:#fbe9a6!important}
+.legov{position:fixed;inset:0;z-index:80;background:#241601cc;overflow:auto;padding:16px}
+.legov .card{max-width:560px;margin:0 auto}
+.legal h3{color:var(--gold);margin:10px 0 6px}.legal p{margin:0 0 10px;line-height:1.9;font-size:15px}
+.tsmsg{color:#4a3002}.tsmsg.warn{color:#8a1f1f}.tsmsg.good{color:#1f5a2a}.tsmsg.hint{color:#1f3f7a}
+.tsw .ok{color:#1f5a2a}.tsw .bad{color:#8a1f1f}.tsw .skp{color:#7a4a00}
