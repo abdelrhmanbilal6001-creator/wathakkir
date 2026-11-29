@@ -277,7 +277,7 @@ const ic = (n, s = 56) => `<svg class="i3d" width="${s}" height="${s}" viewBox="
 async function api(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return (await r.json()).data; }
 let surahs = null;
 async function getSurahs() { if (!surahs) surahs = await api("https://api.alquran.cloud/v1/surah"); return surahs; }
-const CITIES = [["القاهرة", 30.0444, 31.2357], ["الإسكندرية", 31.2001, 29.9187], ["مكة المكرمة", 21.3891, 39.8579], ["المدينة المنورة", 24.4686, 39.6142], ["الرياض", 24.7136, 46.6753], ["جدة", 21.4858, 39.1925], ["الدمام", 26.4207, 50.0888], ["دبي", 25.2048, 55.2708], ["أبوظبي", 24.4539, 54.3773], ["الكويت", 29.3759, 47.9774], ["الدوحة", 25.2854, 51.531], ["المنامة", 26.2285, 50.586], ["مسقط", 23.588, 58.3829], ["عمّان", 31.9454, 35.9284], ["القدس", 31.7683, 35.2137], ["بغداد", 33.3152, 44.3661], ["بيروت", 33.8938, 35.5018], ["دمشق", 33.5138, 36.2765], ["الخرطوم", 15.5007, 32.5599], ["طرابلس", 32.8872, 13.1913], ["تونس", 36.8065, 10.1815], ["الجزائر", 36.7538, 3.0588], ["الرباط", 34.0209, -6.8416], ["إسطنبول", 41.0082, 28.9784], ["لندن", 51.5072, -0.1276]];
+const CITIES = [["القاهرة", 30.0444, 31.2357], ["الإسكندرية", 31.2001, 29.9187], ["مكة المكرمة", 21.3891, 39.8579], ["المدينة المنورة", 24.4686, 39.6142], ["الرياض", 24.7136, 46.6753], ["جدة", 21.4858, 39.1925], ["الدمام", 26.4207, 50.0888], ["دبي", 25.2048, 55.2708], ["أبوظبي", 24.4539, 54.3773], ["الكويت", 29.3759, 47.9774], ["الدوحة", 25.2854, 51.531], ["المنامة", 26.2285, 50.586], ["مسقط", 23.588, 58.3829], ["عمّان", 31.9454, 35.9284], ["القدس", 31.7683, 35.2137], ["بغداد", 33.3152, 44.3661], ["بيروت", 33.8938, 35.5018], ["دمشق", 33.5138, 36.2765], ["الخرطوم", 15.5007, 32.5599], ["طرابلس", 32.8872, 13.1913], ["تونس", 36.8065, 10.1815], ["الجزائر", 36.7538, 3.0588], ["الرباط", 34.0209, -6.8416], ["إسطنبول", 41.0082, 28.9784], ["لندن", 51.5072, -0.1276], ["الزقازيق", 30.5877, 31.502], ["الجيزة", 30.0131, 31.2089], ["المنصورة", 31.0409, 31.3785], ["طنطا", 30.7865, 31.0004], ["بورسعيد", 31.2653, 32.3019], ["السويس", 29.9668, 32.5498], ["الإسماعيلية", 30.5965, 32.2715], ["دمياط", 31.4165, 31.8133], ["بنها", 30.4660, 31.1848], ["شبين الكوم", 30.5572, 31.0107], ["دمنهور", 31.0341, 30.4682], ["كفر الشيخ", 31.1107, 30.9388], ["الفيوم", 29.3084, 30.8428], ["بني سويف", 29.0661, 31.0994], ["المنيا", 28.1099, 30.7503], ["أسيوط", 27.1809, 31.1837], ["سوهاج", 26.5569, 31.6948], ["قنا", 26.1551, 32.7160], ["الأقصر", 25.6872, 32.6396], ["أسوان", 24.0889, 32.8998], ["الغردقة", 27.2579, 33.8116], ["شرم الشيخ", 27.9158, 34.3300], ["مرسى مطروح", 31.3543, 27.2373], ["العريش", 31.1316, 33.7984], ["الواحات الخارجة", 25.4390, 30.5586], ["الطور", 28.2410, 33.6221]];
 function calcMethod(lat, lon) {
   if (lat > 22 && lat < 31.7 && lon > 24.5 && lon < 34.9) return 5; // مصر: الهيئة المصرية العامة للمساحة
   if (lat > 16 && lat < 32.2 && lon > 34.5 && lon < 55.7) return 4; // الجزيرة العربية: أم القرى
@@ -436,23 +436,24 @@ async function prayer() {
     <select id="cityPick" class="inp" style="width:100%;margin-top:8px"><option value="">تلقائي (حسب موقعي)</option>${CITIES.map((c, i) => `<option value="${i}" ${p.city === c[0] ? "selected" : ""}>${c[0]}</option>`).join("")}</select>`;
     view.appendChild(adhanCard());
     $("#cityPick").onchange = (e) => { if (e.target.value === "") localStorage.removeItem("wz_city"); else localStorage.setItem("wz_city", e.target.value); adTimes = null; prayer(); };
-  } catch { view.innerHTML = '<p class="center">تعذّر تحميل المواقيت، تأكد من اتصالك بالإنترنت.</p>'; }
+  } catch {
+    view.innerHTML = '<p class="center">تعذّر حساب المواقيت. اختر مدينتك من القائمة ثم أعد المحاولة.</p><select id="cityPick" class="inp" style="width:100%;margin-top:8px"><option value="">تلقائي (حسب موقعي)</option>' + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("") + '</select>';
+    $("#cityPick").onchange = (e) => { if (e.target.value === "") localStorage.removeItem("wz_city"); else localStorage.setItem("wz_city", e.target.value); adTimes = null; prayer(); };
+  }
 }
 
 
 /* ---------- Adhan (works while the app is open) ---------- */
 const WM = "https://upload.wikimedia.org/wikipedia/commons/";
 const ADHANS = [
-  { id: "v1", n: "الصوت الأول (هادئ)", u: WM + "transcoded/b/b0/Beautiful_adhan.ogg/Beautiful_adhan.ogg.mp3", mb: 1.8, c: "Adam-synagda، رخصة CC0" },
-  { id: "v2", n: "الصوت الثاني", u: WM + "transcoded/8/86/Azan.ogg/Azan.ogg.mp3", mb: 2.1, c: "Andrewler، رخصة CC BY-SA 4.0" },
-  { id: "v3", n: "الصوت الثالث", u: WM + "transcoded/d/d2/Islamic_call_to_worship.oga/Islamic_call_to_worship.oga.mp3", mb: 3.5, c: "Mahfoudou، رخصة CC BY-SA 4.0" },
-  { id: "v4", n: "الصوت الرابع", u: WM + "transcoded/a/ae/AzaanMaahur.ogg/AzaanMaahur.ogg.mp3", mb: 1.9, c: "Saeed Hatamzadeh-Varmazyar، رخصة CC BY-SA 4.0" },
-  { id: "v5", n: "الصوت الخامس", u: WM + "7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3", mb: 1.4, c: "Atcovi، رخصة CC BY-SA 4.0" },
+  { id: "v1", n: "أذان أحمد العمادي", u: "https://archive.org/download/adhan.notifications/Ahmed_al_Imadi_Adhan.mp3", mb: 3.0, c: "تسجيل أحمد العمادي، من أرشيف الإنترنت، مصنّف علامة الملكية العامة" },
+  { id: "v2", n: "أذان ناصر القطامي", u: "https://archive.org/download/adhan.notifications/Nasser_al_Qatami_Adhan.mp3", mb: 1.2, c: "تسجيل ناصر القطامي، من أرشيف الإنترنت، مصنّف علامة الملكية العامة" },
+  { id: "v3", n: "أذان ماجد الحمذاني", u: "https://archive.org/download/adhan.notifications/Majed_al_Hamathani_Adhan.mp3", mb: 1.9, c: "تسجيل ماجد الحمذاني، من أرشيف الإنترنت، مصنّف علامة الملكية العامة" },
+  { id: "v4", n: "أذان مختار حاج سليمان", u: "https://archive.org/download/adhan.notifications/Mokhtar_Hadj_Slimane_Adhan.mp3", mb: 3.2, c: "تسجيل مختار حاج سليمان، من أرشيف الإنترنت، مصنّف علامة الملكية العامة" },
   { id: "v6", n: "المسجد النبوي (تسجيل ميداني)", u: WM + "transcoded/7/7c/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg/33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg.mp3", mb: 4.8, c: "ejaz215، رخصة CC BY 3.0" },
-  { id: "v7", n: "الصوت السابع (قصير)", u: WM + "transcoded/6/68/Call_to_prayer.ogg/Call_to_prayer.ogg.mp3", mb: 1.0, c: "Isaacayodele32، رخصة CC BY-SA 4.0" },
   { id: "v8", n: "المسجد الحرام (تسجيل ميداني)", u: WM + "transcoded/a/a7/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm/Adhan%2C_Great_Mosque_of_Mecca_-_Jan_21%2C_2013.webm.240p.vp9.webm", mb: 7.9, c: "Seyfula Islam، رخصة CC BY 3.0" }
 ];
-const ADHAN_FAJR = { id: "fajr", n: "أذان الفجر", u: WM + "transcoded/b/b1/Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm/Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm.240p.vp9.webm", mb: 13, c: "Islamic Center Malmö، رخصة CC BY 3.0" };
+const ADHAN_FAJR = { id: "fajr", n: "أذان الفجر (مشاري العفاسي)", u: "https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3", mb: 3.1, c: "تسجيل مشاري راشد العفاسي، من أرشيف الإنترنت، مصنّف علامة الملكية العامة" };
 const aset = () => { data.ui = data.ui || {}; data.ui.adhan = data.ui.adhan || { on: false, voice: "v1", fajr: true }; return data.ui.adhan; };
 let adAudio = null, adUrl = null;
 function adStop() { if (adAudio) { adAudio.pause(); adAudio = null; } if (adUrl) { URL.revokeObjectURL(adUrl); adUrl = null; } const b = $("#adBar"); if (b) b.remove(); }
@@ -529,7 +530,7 @@ function adhanCard() {
     <div class="row2"><button class="btn" id="adPrev" type="button">استماع</button><button class="btn ghost" id="adFajr" type="button">${st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"}</button></div>
     <p class="mut adnote" id="adNote"></p>
     ${NATIVE_AD() ? '<p class="mut adnote"><b>تنبيه مهم:</b> في تطبيق أندرويد يعمل الأذان حتى لو أُغلق التطبيق، بشرط السماح بالإشعارات وبتشغيل التطبيق دون قيود البطارية. في بعض الهواتف (شاومي، سامسونج، أوبو، هواوي) فعّل أيضًا التشغيل التلقائي للتطبيق من إعدادات الهاتف. تُحسب المواقيت من آخر موقع معروف حتى دون اتصال، وقد تختلف دقيقة واحدة عن الحساب عبر الإنترنت.</p>' : '<p class="mut adnote"><b>تنبيه مهم:</b> يعمل الأذان أثناء فتح التطبيق فقط (على الشاشة أو في نافذة خلفية). إذا أُغلق التطبيق أو نام الهاتف فلن يُسمع الأذان، ولا يوجد حل لذلك في تطبيق الويب دون خادم إشعارات.</p>'}
-    <details class="mut adnote"><summary>المصادر والتراخيص</summary><p>التسجيلات من موقع ويكيميديا كومنز، وتُحمَّل عند اختيارها فقط وتُحفظ على جهازك.</p>${[...ADHANS, ADHAN_FAJR].map((v) => `<div>${v.n}: ${v.c}</div>`).join("")}</details>`;
+    <details class="mut adnote"><summary>المصادر والتراخيص</summary><p>الأصوات الأربعة الأولى وأذان الفجر من أرشيف الإنترنت، والتسجيلان الميدانيان من ويكيميديا كومنز. هي مضمّنة في التطبيق، وتُحمَّل في المتصفح عند اختيارها.</p>${[...ADHANS, ADHAN_FAJR].map((v) => `<div>${v.n}: ${v.c}</div>`).join("")}</details>`;
   const note = () => { const p = "Notification" in window ? Notification.permission : "unsupported"; el.querySelector("#adNote").textContent = !st.on ? "" : p === "granted" ? "الإشعارات مفعّلة، وسيظهر إشعار مع الأذان." : p === "denied" ? "الإشعارات محظورة في المتصفح، فسيعمل الصوت فقط. يمكنك السماح بها من إعدادات الموقع." : p === "unsupported" ? "متصفحك لا يدعم الإشعارات، فسيعمل الصوت فقط." : ""; };
   note();
   el.querySelector("#adOn").onclick = async () => {
