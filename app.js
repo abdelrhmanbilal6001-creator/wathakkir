@@ -471,6 +471,14 @@ async function adPlay(v, label) {
   bar.querySelector("button").onclick = adStop; document.body.appendChild(bar);
   try { await a.play(); } catch { toast("لم يسمح المتصفح بتشغيل الصوت. اضغط على الشاشة ثم جرّب."); }
 }
+const NATIVE_AD = () => !!(window.WzNative && window.WzNative.setConfig);
+async function adSyncNative() {
+  if (!NATIVE_AD()) return;
+  try {
+    const st = aset(), p = await getPos();
+    window.WzNative.setConfig(JSON.stringify({ on: !!st.on && !!user, voice: st.voice || "v1", fajr: st.fajr !== false, lat: p.lat, lon: p.lon, m: p.m }));
+  } catch {}
+}
 let adTimes = null, adFired = {};
 async function adLoad() {
   const p = await getPos();
@@ -482,6 +490,7 @@ function adNow(tz) {
   return { day: f({ year: "numeric", month: "2-digit", day: "2-digit" }), hm: f({ hour: "2-digit", minute: "2-digit", hour12: false }) };
 }
 async function adTick() {
+  if (NATIVE_AD()) { adSyncNative(); return; }
   const st = aset(); if (!st.on || !user) return;
   try {
     if (!adTimes) await adLoad();
@@ -508,7 +517,7 @@ async function adNotify(ar) {
     if (reg) reg.showNotification("وذكّر: حان وقت الصلاة", opt); else new Notification("وذكّر: حان وقت الصلاة", opt);
   } catch {}
 }
-function adInit() { if (adInit.t) return; adInit.t = setInterval(adTick, 15000); setTimeout(adTick, 2000); }
+function adInit() { if (adInit.t) return; adInit.t = setInterval(adTick, NATIVE_AD() ? 300000 : 15000); setTimeout(adTick, 2000); }
 function adhanCard() {
   const st = aset();
   const perm = "Notification" in window ? Notification.permission : "unsupported";
@@ -519,7 +528,7 @@ function adhanCard() {
     <select id="adVoice" class="adsel">${ADHANS.map((v) => `<option value="${v.id}" ${st.voice === v.id ? "selected" : ""}>${v.n} (${v.mb} ميغابايت)</option>`).join("")}</select>
     <div class="row2"><button class="btn" id="adPrev" type="button">استماع</button><button class="btn ghost" id="adFajr" type="button">${st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"}</button></div>
     <p class="mut adnote" id="adNote"></p>
-    <p class="mut adnote"><b>تنبيه مهم:</b> يعمل الأذان أثناء فتح التطبيق فقط (على الشاشة أو في نافذة خلفية). إذا أُغلق التطبيق أو نام الهاتف فلن يُسمع الأذان، ولا يوجد حل لذلك في تطبيق الويب دون خادم إشعارات.</p>
+    ${NATIVE_AD() ? '<p class="mut adnote"><b>تنبيه مهم:</b> في تطبيق أندرويد يعمل الأذان حتى لو أُغلق التطبيق، بشرط السماح بالإشعارات وبتشغيل التطبيق دون قيود البطارية. في بعض الهواتف (شاومي، سامسونج، أوبو، هواوي) فعّل أيضًا التشغيل التلقائي للتطبيق من إعدادات الهاتف. تُحسب المواقيت من آخر موقع معروف حتى دون اتصال، وقد تختلف دقيقة واحدة عن الحساب عبر الإنترنت.</p>' : '<p class="mut adnote"><b>تنبيه مهم:</b> يعمل الأذان أثناء فتح التطبيق فقط (على الشاشة أو في نافذة خلفية). إذا أُغلق التطبيق أو نام الهاتف فلن يُسمع الأذان، ولا يوجد حل لذلك في تطبيق الويب دون خادم إشعارات.</p>'}
     <details class="mut adnote"><summary>المصادر والتراخيص</summary><p>التسجيلات من موقع ويكيميديا كومنز، وتُحمَّل عند اختيارها فقط وتُحفظ على جهازك.</p>${[...ADHANS, ADHAN_FAJR].map((v) => `<div>${v.n}: ${v.c}</div>`).join("")}</details>`;
   const note = () => { const p = "Notification" in window ? Notification.permission : "unsupported"; el.querySelector("#adNote").textContent = !st.on ? "" : p === "granted" ? "الإشعارات مفعّلة، وسيظهر إشعار مع الأذان." : p === "denied" ? "الإشعارات محظورة في المتصفح، فسيعمل الصوت فقط. يمكنك السماح بها من إعدادات الموقع." : p === "unsupported" ? "متصفحك لا يدعم الإشعارات، فسيعمل الصوت فقط." : ""; };
   note();
@@ -527,12 +536,13 @@ function adhanCard() {
     st.on = !st.on; el.querySelector("#adSw").classList.toggle("on", st.on);
     if (st.on) {
       if ("Notification" in window && Notification.permission === "default") { try { await Notification.requestPermission(); } catch {} }
+      if (NATIVE_AD() && window.WzNative.ensurePerms) window.WzNative.ensurePerms();
       adInit(); adTimes = null; adTick();
     } else adStop();
-    note(); save();
+    note(); save(); adSyncNative();
   };
-  el.querySelector("#adVoice").onchange = (e) => { st.voice = e.target.value; save(); };
-  el.querySelector("#adFajr").onclick = (e) => { st.fajr = st.fajr === false; e.target.textContent = st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"; save(); };
+  el.querySelector("#adVoice").onchange = (e) => { st.voice = e.target.value; save(); adSyncNative(); };
+  el.querySelector("#adFajr").onclick = (e) => { st.fajr = st.fajr === false; e.target.textContent = st.fajr !== false ? "أذان الفجر الخاص: مفعّل" : "أذان الفجر الخاص: متوقف"; save(); adSyncNative(); };
   el.querySelector("#adPrev").onclick = (e) => { if (adAudio) { adStop(); e.target.textContent = "استماع"; return; } const v = ADHANS.find((x) => x.id === st.voice) || ADHANS[0]; e.target.textContent = "جاري التحميل…"; adPlay(v, v.n).then(() => { e.target.textContent = "إيقاف الاستماع"; if (adAudio) adAudio.addEventListener("ended", () => (e.target.textContent = "استماع")); }); };
   return el;
 }
