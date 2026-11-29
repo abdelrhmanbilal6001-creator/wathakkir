@@ -1536,3 +1536,27 @@ setMode("login");
   setTimeout(check, 3000); setInterval(check, 300000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();
+
+/* تنبيه تحديث التطبيق: يقارن رقم إصدار التطبيق المثبّت بآخر إصدار منشور في version.json */
+(() => {
+  if (!/WathakkirApp/.test(navigator.userAgent)) return;
+  const N = window.WzNative;
+  let cur = 1;
+  try { if (N && typeof N.version === "function") cur = parseInt(N.version(), 10) || 2; else if (N && N.setConfig) cur = 3; else if (N) cur = 2; } catch (e) {}
+  const st = document.createElement("style");
+  st.textContent = "#wzUpd{position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a5b12;color:#fff8e1;padding:10px 12px;display:flex;align-items:center;gap:10px;font:600 14px/1.5 inherit;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.35)}#wzUpd b{flex:1}#wzUpd a{background:#f3d98b;color:#3b2a05;border-radius:8px;padding:6px 14px;text-decoration:none;font-weight:700}#wzUpd button{background:none;border:0;color:#fff8e1;font-size:20px;line-height:1;padding:2px 6px}";
+  const show = (v) => {
+    if (document.getElementById("wzUpd")) return;
+    try { if (+localStorage.getItem("wzUpdDismiss") === v.code && Date.now() - +localStorage.getItem("wzUpdDismissAt") < 86400000) return; } catch (e) {}
+    document.head.appendChild(st);
+    const d = document.createElement("div"); d.id = "wzUpd";
+    d.innerHTML = '<b>يتوفر تحديث جديد للتطبيق (الإصدار ' + String(v.name).replace(/[<>&]/g, "") + ')</b><a target="_blank" rel="noopener">حمّل التحديث</a><button aria-label="إغلاق">×</button>';
+    d.querySelector("a").href = v.url;
+    d.querySelector("button").onclick = () => { try { localStorage.setItem("wzUpdDismiss", v.code); localStorage.setItem("wzUpdDismissAt", Date.now()); } catch (e) {} d.remove(); };
+    document.body.appendChild(d);
+  };
+  const check = () => fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((v) => {
+    if (v && +v.code > cur && /^https:\/\/github\.com\//.test(v.url || "")) show(v);
+  }).catch(() => {});
+  setTimeout(check, 2500); setInterval(check, 6 * 3600 * 1000);
+})();
