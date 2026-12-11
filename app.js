@@ -7,9 +7,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 7) : 7;
-const VN = "2.2";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 8) : 8;
+const VN = "2.3";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
+const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
 
 /* ------------------------------ storage ------------------------------ */
@@ -246,6 +247,7 @@ async function ayahOfDay() {
 
 async function homeView() {
   head("دليل الخير", false, false);
+  setTimeout(updateCard, 60);
   const [names, t] = await Promise.all([load("names").catch(() => []), getTimes()]);
   const np = nextPrayer(t);
   const ay = await ayahOfDay().catch(() => null);
@@ -259,6 +261,7 @@ async function homeView() {
     ["admin", "المشرف", "#/admin"],
   ];
   view.innerHTML = `
+  <div id="updBox"></div>
   <div class="hh">
     <div class="txt">
       <div class="hi">مرحبًا بعودتك</div>
@@ -1117,6 +1120,35 @@ function feedbackView() {
   };
 }
 
+
+
+/* ------------------------------ بطاقة التحديث ------------------------------ */
+let updDone = false;
+async function updateCard() {
+  const box = $("#updBox");
+  if (!box || updDone || sessionStorage.getItem("dk.updShown") === "1") return;
+  let j = null;
+  try {
+    const r = await fetch(VURL + "?t=" + Date.now(), { cache: "no-store" });
+    j = await r.json();
+  } catch { return; }
+  const box2 = $("#updBox");
+  if (!box2) return;
+  if (!j || !j.code || !j.url || !(parseInt(j.code, 10) > APP_VER)) return;
+  updDone = true;
+  sessionStorage.setItem("dk.updShown", "1");
+  box2.className = "card upd";
+  box2.innerHTML = `<div class="upd-h"><b>تحديث جديد متاح</b><button class="upd-x" id="updX" aria-label="إغلاق">✕</button></div>
+    <div class="upd-s">الإصدار ${esc(j.name || j.code)} جاهز. حدّث التطبيق لتحصل على آخر الإضافات والإصلاحات.</div>
+    <button class="btn" id="updGo">تحديث الآن (${esc(j.name || j.code)})</button>
+    <div class="upd-n">سيفتح المتصفح لتحميل النسخة الجديدة، ثم وافق على التثبيت فوق النسخة الحالية.</div>`;
+  $("#updX").onclick = () => { box2.remove(); };
+  $("#updGo").onclick = () => {
+    const u = j.url;
+    if (N && N.openUrl) { try { N.openUrl(u); return; } catch {} }
+    window.open(u, "_blank");
+  };
+}
 
 /* ------------------------------ Firebase (عدد المسجلين) ------------------------------ */
 const FB_KEY = "AIzaSyC1cSfe_bD4u_ILQotLe-dpx8NM-ubZVyE";
