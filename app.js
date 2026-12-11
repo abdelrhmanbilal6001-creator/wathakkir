@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 6) : 6;
-const VN = "2.1";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 7) : 7;
+const VN = "2.2";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
 
@@ -1102,7 +1102,7 @@ function feedbackView() {
     const name = $("#fbName").value.trim(), text = $("#fbText").value.trim();
     if (text.length < 3) { toast("اكتب رسالتك أولًا"); return; }
     const btn = $("#fbSend"); btn.disabled = true; btn.textContent = "جارٍ الإرسال...";
-    const when = new Date().toLocaleString("ar-EG");
+    const when = new Date().toLocaleString("ar-EG-u-ca-gregory");
     const body = `تقييم — ${name || "بدون اسم"}\n${when}\n${text}`;
     let ok = false;
     try {
@@ -1116,6 +1116,120 @@ function feedbackView() {
     toast(ok ? "تم إرسال تقييمك، شكرًا لك" : "حُفظت الرسالة على جهازك، وسيُعاد الإرسال عند توفر اتصال");
   };
 }
+
+
+/* ------------------------------ Firebase (عدد المسجلين) ------------------------------ */
+const FB_KEY = "AIzaSyC1cSfe_bD4u_ILQotLe-dpx8NM-ubZVyE";
+const FB_PROJ = "wathakkir-80867";
+const FB_ADMIN = "abdelrhmanbilal601@gmail.com";
+let fbSess = ls("fbAuth", null);
+function fbSave(v) { fbSess = v; lsSet("fbAuth", v); }
+async function fbSignIn(email, pass) {
+  const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FB_KEY,
+    { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: pass, returnSecureToken: true }) });
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (!r.ok) { const c = (j.error && j.error.message) || ("HTTP " + r.status); throw new Error(c); }
+  fbSave({ email: j.email, id: j.idToken, rt: j.refreshToken, exp: Date.now() + (parseInt(j.expiresIn, 10) - 60) * 1000 });
+  return j;
+}
+async function fbToken() {
+  if (fbSess && fbSess.id && fbSess.exp > Date.now()) return fbSess.id;
+  if (!fbSess || !fbSess.rt) return null;
+  const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + FB_KEY,
+    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(fbSess.rt) });
+  let j = {};
+  try { j = await r.json(); } catch {}
+  if (!r.ok || !j.id_token) { fbSave(null); return null; }
+  fbSave({ email: fbSess.email, id: j.id_token, rt: j.refresh_token, exp: Date.now() + (parseInt(j.expires_in, 10) - 60) * 1000 });
+  return j.id_token;
+}
+async function fbProfiles() {
+  const t = await fbToken();
+  if (!t) return null;
+  const out = []; let pt = "";
+  for (let i = 0; i < 10; i++) {
+    const u = "https://firestore.googleapis.com/v1/projects/" + FB_PROJ + "/databases/(default)/documents/profiles?pageSize=300"
+      + (pt ? "&pageToken=" + encodeURIComponent(pt) : "");
+    const r = await fetch(u, { headers: { Authorization: "Bearer " + t } });
+    let j = {};
+    try { j = await r.json(); } catch {}
+    if (!r.ok) { const m = (j.error && j.error.message) || ("HTTP " + r.status); throw new Error(m); }
+    for (const d of (j.documents || [])) {
+      const f = d.fields || {};
+      const v = (k) => (f[k] && (f[k].stringValue || f[k].timestampValue)) || "";
+      out.push({ email: v("email"), name: v("name"), joined: v("joined"), seen: v("seen") });
+    }
+    pt = j.nextPageToken || "";
+    if (!pt) break;
+  }
+  return out;
+}
+function fbErrAr(code) {
+  const c = String(code || "");
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(c)) return "البريد أو كلمة المرور غير صحيحة";
+  if (/TOO_MANY_ATTEMPTS/.test(c)) return "محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة";
+  if (/PERMISSION_DENIED|Missing or insufficient permissions/.test(c)) return "هذا الحساب ليس حساب المشرف، أو قواعد قاعدة البيانات تمنع القراءة";
+  if (/NETWORK|Failed to fetch|Load failed/i.test(c)) return "تعذّر الاتصال بالإنترنت";
+  return "تعذّر الاتصال: " + c;
+}
+function regSignInForm(msg) {
+  return `<div class="card">
+    <div class="t" style="font-weight:700">عدد المسجلين في التطبيق</div>
+    <div class="s" style="color:var(--mut);font-size:12.5px;margin-top:4px">يُقرأ من حساب المشرف في فايربيز (${esc(FB_ADMIN)}). سجّل الدخول مرة واحدة، ويبقى محفوظًا على هذا الجهاز.</div>
+    ${msg ? `<div class="hint" style="margin-top:10px">${esc(msg)}</div>` : ""}
+    <label class="field" style="margin-top:10px"><input id="fbMail" type="email" dir="ltr" value="${esc(FB_ADMIN)}" placeholder="بريد المشرف" /></label>
+    <label class="field"><input id="fbPass" type="password" dir="ltr" placeholder="كلمة مرور حساب المشرف" /></label>
+    <button class="btn" id="fbGo">دخول وعرض العدد</button>
+  </div>`;
+}
+async function paintReg() {
+  const box = $("#regBox");
+  if (!box) return;
+  if (!fbSess) {
+    box.innerHTML = regSignInForm("");
+    $("#fbGo").onclick = async () => {
+      const m = $("#fbMail").value.trim(), p = $("#fbPass").value;
+      if (!m || !p) { toast("أدخل البريد وكلمة المرور"); return; }
+      $("#fbGo").disabled = true; $("#fbGo").textContent = "جارٍ الدخول...";
+      try { await fbSignIn(m, p); toast("تم الدخول"); await paintReg(); }
+      catch (e) { box.innerHTML = regSignInForm(fbErrAr(e.message)); paintRegBind(); }
+    };
+    return;
+  }
+  box.innerHTML = `<div class="card" style="text-align:center"><div class="hint">جارٍ جلب عدد المسجلين...</div></div>`;
+  let rows = null, err = "";
+  try { rows = await fbProfiles(); }
+  catch (e) { err = fbErrAr(e.message); }
+  if (!box.isConnected) return;
+  if (err || rows === null) {
+    box.innerHTML = regSignInForm(err || "انتهت الجلسة، سجّل الدخول من جديد");
+    paintRegBind();
+    return;
+  }
+  const ts = (x) => { const t = Date.parse(x.joined || x.seen || ""); return isNaN(t) ? 0 : t; };
+  rows.sort((a, b) => ts(b) - ts(a));
+  const fd = (s) => { const t = Date.parse(s || ""); return isNaN(t) ? "—" : AR(new Date(t).toLocaleDateString("en-GB")); };
+  box.innerHTML = `<div class="card" style="text-align:center">
+      <b style="color:var(--green-d);font-size:38px;display:block;line-height:1.2">${AR(rows.length)}</b>
+      <div class="s" style="color:var(--mut);font-size:13px">مستخدم مسجّل في التطبيق</div>
+      <div class="s" style="color:var(--mut);font-size:11.5px;margin-top:6px">آخر تحديث ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</div>
+      <button class="btn ghost" id="fbRef" style="margin-top:10px">تحديث العدد</button>
+    </div>
+    ${rows.length ? `<div class="sec-row"><h2>المسجّلون</h2></div>` + rows.map((r, i) => `<div class="log-item"><div class="m" dir="ltr" style="text-align:right">${esc(r.email || "—")}</div><div class="d">${esc(r.name || "بلا اسم")} · سجّل ${fd(r.joined)} · آخر دخول ${fd(r.seen)}</div></div>`).join("") : `<div class="empty">لا يوجد مسجّلون بعد</div>`}
+    <button class="btn ghost" id="fbOut" style="margin-top:10px">خروج من حساب المشرف</button>`;
+  $("#fbRef").onclick = () => paintReg();
+  $("#fbOut").onclick = () => { fbSave(null); toast("تم الخروج من حساب المشرف"); paintReg(); };
+}
+function paintRegBind() { const b = $("#fbGo"); if (b) b.onclick = async () => {
+  const m = $("#fbMail").value.trim(), p = $("#fbPass").value;
+  if (!m || !p) { toast("أدخل البريد وكلمة المرور"); return; }
+  b.disabled = true; b.textContent = "جارٍ الدخول...";
+  try { await fbSignIn(m, p); toast("تم الدخول"); await paintReg(); }
+  catch (e) { $("#regBox").innerHTML = regSignInForm(fbErrAr(e.message)); paintRegBind(); }
+}; }
 
 /* ------------------------------ admin inbox ------------------------------ */
 async function adminView() {
@@ -1157,7 +1271,8 @@ function adminLogin() {
   $("#acForget").onclick = () => { S.adminCode = null; save("adminCode"); toast("أعد إنشاء الرمز"); route(); };
 }
 async function adminInbox() {
-  view.innerHTML = `<div class="hint">جارٍ جلب الرسائل...</div>`;
+  view.innerHTML = `<div id="regBox"><div class="card" style="text-align:center"><div class="hint">جارٍ جلب عدد المسجلين...</div></div></div><div id="inboxBox"><div class="hint">جارٍ جلب الرسائل...</div></div>`;
+  paintReg();
   let msgs = [];
   try {
     const r = await fetch(NT + "/json?poll=1&since=all");
@@ -1166,13 +1281,14 @@ async function adminInbox() {
       .filter((e) => e && e.event === "message" && e.message).map((e) => ({ text: e.message, t: e.time }));
   } catch {}
   msgs.sort((a, b) => b.t - a.t);
-  view.innerHTML = `
+  const ib = $("#inboxBox") || view;
+  ib.innerHTML = `
   <div class="card" style="text-align:center">
     <div class="t" style="font-weight:700">صندوق المشرف</div>
     <div class="s" style="color:var(--mut);font-size:12.5px;margin-top:4px">الرسائل الواردة من التطبيق. يحتفظ الخادم المجاني بالرسائل نحو ١٢ ساعة، وما ترسله من هذا الجهاز محفوظ هنا دائمًا.</div>
     <button class="btn ghost" id="adRef" style="margin-top:12px">تحديث</button>
   </div>
-  ${msgs.length ? msgs.map((m) => `<div class="log-item"><div class="m">${esc(m.text)}</div><div class="d">${new Date(m.t * 1000).toLocaleString("ar-EG")}</div></div>`).join("") : `<div class="empty">لا توجد رسائل جديدة الآن</div>`}
+  ${msgs.length ? msgs.map((m) => `<div class="log-item"><div class="m">${esc(m.text)}</div><div class="d">${new Date(m.t * 1000).toLocaleString("ar-EG-u-ca-gregory")}</div></div>`).join("") : `<div class="empty">لا توجد رسائل جديدة الآن</div>`}
   ${S.feedback.length ? `<div class="sec-row"><h2>رسائل هذا الجهاز</h2></div>` + S.feedback.map((f) => `<div class="log-item"><div class="m">${esc(f.text)}</div><div class="d">${esc(f.when)}${f.sent ? " · أُرسلت" : " · لم تُرسل"}</div></div>`).join("") : ""}
   <button class="btn ghost" id="adOut" style="margin-top:10px">خروج من المشرف</button>`;
   $("#adRef").onclick = () => route();
