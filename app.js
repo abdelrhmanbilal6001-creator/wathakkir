@@ -255,7 +255,7 @@ async function homeView() {
   const tiles = [
     ["adhkar", "الأذكار", "#/adhkar"], ["reciters", "القراء", "#/reciters"], ["mushaf", "المصحف", "#/quran"],
     ["qibla", "القبلة", "#/qibla"], ["tasbeeh", "السبحة", "#/tasbeeh"], ["ruqyah", "الرقية", "#/ruqyah"],
-    ["library", "المكتبة", "#/library"], ["prayer", "الصلاة", "#/prayer"], ["khatma", "الختمة", "#/khatma"],
+    ["khatma", "الختمة", "#/khatma"], ["prayer", "الصلاة", "#/prayer"], ["library", "المكتبة", "#/library"],
     ["admin", "المشرف", "#/admin"],
   ];
   view.innerHTML = `
