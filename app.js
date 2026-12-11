@@ -7,7 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 5) : 5;
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 6) : 6;
+const VN = "2.1";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
 
@@ -260,7 +261,7 @@ async function homeView() {
   view.innerHTML = `
   <div class="hh">
     <div class="txt">
-      <div class="hi">مرحبًا بعودتك <span>👋</span></div>
+      <div class="hi">مرحبًا بعودتك</div>
       <div class="sub">اكتشف روعة الإسلام معنا !</div>
     </div>
     <div class="acts">
@@ -1024,7 +1025,7 @@ function menuView() {
   <button class="row" id="mShare"><span class="grow"><span class="t">شارك تؤجر</span><span class="s">شارك رابط التطبيق مع من تحب</span></span><span class="chev">${ICON.share}</span></button>
   <a class="row" href="#/feedback"><span class="grow"><span class="t">تقييم التطبيق</span><span class="s">اكتب رأيك وإضافاتك وأرسلها</span></span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/admin"><span class="grow"><span class="t">المشرف</span><span class="s">الرسائل والتقييمات الواردة</span></span><span class="chev">${ICON.admin}</span></a>
-  <div class="hint">دليل الخير — الإصدار ${AR(APP_VER)}</div>
+  <div class="hint">دليل الخير — الإصدار ${VN}</div>
   <div id="updBox"></div>`;
   $("#mNight").onclick = () => { S.night = !S.night; save("night"); applyNight(); route(); };
   $("#mShare").onclick = () => share(`تطبيق دليل الخير: المصحف والأذكار ومواقيت الصلاة والقبلة والمكتبة الإسلامية في تطبيق واحد.\n${appUrl}`);

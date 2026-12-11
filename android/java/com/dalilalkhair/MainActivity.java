@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         public String platform() { return "android"; }
 
         @JavascriptInterface
-        public String version() { return "5"; }
+        public String version() { return "6"; }
 
         @JavascriptInterface
         public String getTimes(String cfg) {
