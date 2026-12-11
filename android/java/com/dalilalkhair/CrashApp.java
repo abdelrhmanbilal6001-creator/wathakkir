@@ -8,5 +8,10 @@ public class CrashApp extends Application {
     public void onCreate() {
         super.onCreate();
         try { CrashLog.install(this); } catch (Throwable ignored) {}
+        try { CrashLog.beacon(this, "app-start"); } catch (Throwable ignored) {}
+        try {
+            final String pending = CrashLog.read(this);
+            if (pending != null) CrashLog.send(pending);
+        } catch (Throwable ignored) {}
     }
 }

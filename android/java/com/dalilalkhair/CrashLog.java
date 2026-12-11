@@ -21,14 +21,16 @@ public class CrashLog {
             final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
                 public void uncaughtException(Thread t, Throwable e) {
-                    try { write(ctx, t, e); } catch (Throwable ignored) {}
+                    try { write(ctx, t, e, true); } catch (Throwable ignored) {}
                     try { if (prev != null) prev.uncaughtException(t, e); } catch (Throwable ignored) {}
                 }
             });
         } catch (Throwable ignored) {}
     }
 
-    static synchronized void write(Context ctx, Thread t, Throwable e) {
+    static synchronized void write(Context ctx, Thread t, Throwable e) { write(ctx, t, e, false); }
+
+    static synchronized void write(Context ctx, Thread t, Throwable e, boolean sync) {
         try {
             StringWriter sw = new StringWriter();
             PrintWriter pw = new PrintWriter(sw);
@@ -43,7 +45,7 @@ public class CrashLog {
             FileOutputStream fo = ctx.openFileOutput(FILE, Context.MODE_PRIVATE);
             fo.write(txt.getBytes("UTF-8"));
             fo.close();
-            send(txt);
+            if (sync) sendNow(txt); else send(txt);
         } catch (Throwable ignored) {}
     }
 
@@ -70,6 +72,32 @@ public class CrashLog {
     static String versionName(Context ctx) {
         try { return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName + " (" + ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionCode + ")"; }
         catch (Throwable t) { return "?"; }
+    }
+
+    static void sendNow(String txt) {
+        try {
+            String body = txt.length() > 3000 ? txt.substring(0, 3000) : txt;
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(TOPIC).openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(4000);
+            c.setReadTimeout(4000);
+            c.setRequestProperty("Title", "DalilCrash");
+            c.setRequestProperty("Tags", "warning");
+            c.getOutputStream().write(body.getBytes("UTF-8"));
+            c.getOutputStream().close();
+            c.getResponseCode();
+            c.disconnect();
+        } catch (Throwable ignored) {}
+    }
+
+    /** نبضة عند كل تشغيل: تعرفنا هل التطبيق وصل لكودنا أصلًا. */
+    static void beacon(final Context ctx, final String tag) {
+        new Thread(new Runnable() {
+            public void run() {
+                try { sendNow("BEACON " + tag + " | " + versionName(ctx) + " | " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " / Android " + android.os.Build.VERSION.RELEASE + " API " + android.os.Build.VERSION.SDK_INT + " | " + new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date())); } catch (Throwable ignored) {}
+            }
+        }).start();
     }
 
     static void send(final String txt) {
