@@ -8,6 +8,10 @@ import android.os.Build;
 public class AdhanReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        try { handle(c, intent); } catch (Throwable t) { CrashLog.log(c, "adhan", t); }
+    }
+
+    private void handle(Context c, Intent intent) {
         String action = intent.getAction();
         String prayer = intent.getStringExtra("prayer");
         if (prayer == null) prayer = "الصلاة";

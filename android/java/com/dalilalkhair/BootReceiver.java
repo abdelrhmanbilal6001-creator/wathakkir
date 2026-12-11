@@ -8,6 +8,6 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
-        Scheduler.scheduleAll(c);
+        try { Scheduler.scheduleAll(c); } catch (Throwable t) { CrashLog.log(c, "boot", t); }
     }
 }

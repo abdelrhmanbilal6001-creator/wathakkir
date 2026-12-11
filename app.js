@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 8) : 8;
-const VN = "2.3";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 9) : 9;
+const VN = "2.4";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -1365,9 +1365,18 @@ async function autoBanner() {
 
 /* ------------------------------ boot ------------------------------ */
 applyNight();
+function showFatalJs(e) {
+  try {
+    const v = document.getElementById("view");
+    if (!v || v.children.length) return;
+    v.innerHTML = '<div class="card"><b>تعذّر فتح الشاشة</b><div style="font-size:12px;direction:ltr;text-align:left;margin-top:8px;word-break:break-all">' + esc(String((e && (e.stack || e.message)) || e)) + '</div></div>';
+  } catch (_) {}
+}
+window.addEventListener("error", (ev) => { try { showFatalJs(ev.error || ev.message); } catch (_) {} });
+window.addEventListener("unhandledrejection", (ev) => { try { showFatalJs(ev.reason); } catch (_) {} });
 (async () => {
   try { cacheReciters = await load("reciters"); } catch {}
-  route();
+  try { route(); } catch (e) { showFatalJs(e); }
   syncNative();
   setTimeout(() => { if ((location.hash || "#/") === "#/") autoBanner().catch(() => {}); }, 1200);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

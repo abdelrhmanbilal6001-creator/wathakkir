@@ -39,8 +39,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        createChannels();
-        web = new WebView(this);
+        try { CrashLog.install(this); } catch (Throwable ignored) {}
+        String lastCrash = CrashLog.read(this);
+        try { createChannels(); } catch (Throwable t) { CrashLog.log(this, "channels", t); }
+        if (lastCrash != null) { showCrash(lastCrash); return; }
+        try { web = new WebView(this); } catch (Throwable t) { CrashLog.log(this, "webview", t); showFatal("تعذّر فتح محرّك العرض على هذا الجهاز", t); return; }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -52,7 +55,14 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
-                return serve(req.getUrl());
+                try { return serve(req.getUrl()); } catch (Throwable t) { CrashLog.log(MainActivity.this, "serve", t); return null; }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                try { CrashLog.write(MainActivity.this, Thread.currentThread(), new RuntimeException("WebView renderer gone")); } catch (Throwable ignored) {}
+                try { showFatal("توقف محرّك العرض. أعد فتح التطبيق.", null); } catch (Throwable ignored) {}
+                return true;
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -63,11 +73,74 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "DalilNative");
         setContentView(web);
-        web.loadUrl("https://" + HOST + "/index.html");
-        Scheduler.scheduleAll(this);
+        try { web.loadUrl("https://" + HOST + "/index.html"); } catch (Throwable t) { CrashLog.log(this, "load", t); }
+        try { Scheduler.scheduleAll(this); } catch (Throwable t) { CrashLog.log(this, "scheduler", t); }
         if (Build.VERSION.SDK_INT >= 33) {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7); } catch (Throwable ignored) {}
         }
+    }
+
+    private void showCrash(final String txt) {
+        try {
+            android.widget.ScrollView sc = new android.widget.ScrollView(this);
+            android.widget.LinearLayout ll = new android.widget.LinearLayout(this);
+            ll.setOrientation(android.widget.LinearLayout.VERTICAL);
+            ll.setPadding(28, 60, 28, 60);
+            android.widget.TextView head = new android.widget.TextView(this);
+            head.setText("أُغلق التطبيق في المرة السابقة. انسخ النص التالي وأرسله للمطوّر:");
+            head.setTextSize(16);
+            ll.addView(head);
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(txt);
+            tv.setTextSize(11);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(0, 24, 0, 24);
+            ll.addView(tv);
+            android.widget.Button copy = new android.widget.Button(this);
+            copy.setText("نسخ الخطأ");
+            copy.setOnClickListener(new android.view.View.OnClickListener() {
+                public void onClick(android.view.View v) {
+                    try {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", txt));
+                        Toast.makeText(MainActivity.this, "تم النسخ", Toast.LENGTH_SHORT).show();
+                    } catch (Throwable ignored) {}
+                }
+            });
+            ll.addView(copy);
+            android.widget.Button go = new android.widget.Button(this);
+            go.setText("حذف ومتابعة إلى التطبيق");
+            go.setOnClickListener(new android.view.View.OnClickListener() {
+                public void onClick(android.view.View v) {
+                    try { CrashLog.clear(MainActivity.this); recreate(); } catch (Throwable ignored) {}
+                }
+            });
+            ll.addView(go);
+            sc.addView(ll);
+            setContentView(sc);
+        } catch (Throwable t) {
+            try { Toast.makeText(this, "أُغلق التطبيق في المرة السابقة: " + txt, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+            finish();
+        }
+    }
+
+    private void showFatal(String msg, Throwable e) {
+        try {
+            android.widget.LinearLayout ll = new android.widget.LinearLayout(this);
+            ll.setOrientation(android.widget.LinearLayout.VERTICAL);
+            ll.setPadding(40, 120, 40, 40);
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(msg + (e == null ? "" : "\n\n" + e.toString()));
+            tv.setTextSize(15);
+            ll.addView(tv);
+            android.widget.Button b = new android.widget.Button(this);
+            b.setText("إعادة المحاولة");
+            b.setOnClickListener(new android.view.View.OnClickListener() {
+                public void onClick(android.view.View v) { try { recreate(); } catch (Throwable ignored) {} }
+            });
+            ll.addView(b);
+            setContentView(ll);
+        } catch (Throwable ignored) {}
     }
 
     private void createChannels() {
@@ -77,7 +150,7 @@ public class MainActivity extends Activity {
             a.setDescription(getString(R.string.adhan_channel_desc));
             a.setSound(null, null);
             a.enableVibration(true);
-            a.setBypassDnd(true);
+            try { if (nm.isNotificationPolicyAccessGranted()) a.setBypassDnd(true); } catch (Throwable ignored) {}
             nm.createNotificationChannel(a);
             NotificationChannel n = new NotificationChannel("notif", getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH);
             nm.createNotificationChannel(n);
