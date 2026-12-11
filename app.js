@@ -1140,7 +1140,7 @@ async function updateCard() {
   box2.className = "card upd";
   box2.innerHTML = `<div class="upd-h"><b>تحديث جديد متاح</b><button class="upd-x" id="updX" aria-label="إغلاق">✕</button></div>
     <div class="upd-s">الإصدار ${esc(j.name || j.code)} جاهز. حدّث التطبيق لتحصل على آخر الإضافات والإصلاحات.</div>
-    <button class="btn" id="updGo">تحديث الآن (${esc(j.name || j.code)})</button>
+    <button class="btn" id="updGo">تحديث الآن</button>
     <div class="upd-n">سيفتح المتصفح لتحميل النسخة الجديدة، ثم وافق على التثبيت فوق النسخة الحالية.</div>`;
   $("#updX").onclick = () => { box2.remove(); };
   $("#updGo").onclick = () => {
