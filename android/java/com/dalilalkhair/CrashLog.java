@@ -49,8 +49,19 @@ public class CrashLog {
         } catch (Throwable ignored) {}
     }
 
+    /** خطأ غير قاتل: يُرسل للمشرف فقط ولا يُخزَّن كشاشة انهيار. */
     static void log(Context ctx, String where, Throwable e) {
-        try { write(ctx, Thread.currentThread(), new RuntimeException("[" + where + "] " + e, e)); } catch (Throwable ignored) {}
+        try { note(ctx, "[" + where + "] " + e); } catch (Throwable ignored) {}
+    }
+
+    static synchronized void note(Context ctx, String msg) {
+        try {
+            String txt = "TIME " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date())
+                    + "\nAPP  " + versionName(ctx)
+                    + "\nDEVICE " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + " / API " + android.os.Build.VERSION.SDK_INT
+                    + "\nNON-FATAL " + msg;
+            send(txt);
+        } catch (Throwable ignored) {}
     }
 
     static String read(Context ctx) {
