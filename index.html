@@ -2,63 +2,34 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#c9992a">
-<title>وَذَكِّرْ</title>
-<meta name="description" content="وذكّر: القرآن والأذكار ومواقيت الصلاة والقبلة والسبحة في مكان واحد.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12805E">
+<title>دليل الخير</title>
+<meta name="description" content="دليل الخير: المصحف والأذكار ومواقيت الصلاة والقبلة والسبحة والمكتبة الإسلامية في تطبيق واحد.">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a67c1a"/><stop offset=".45" stop-color="#6b4a08"/><stop offset="1" stop-color="#4a3002"/></linearGradient>
-<linearGradient id="gGold2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3dc92"/><stop offset="1" stop-color="#9c7425"/></linearGradient>
-<linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5410"/><stop offset="1" stop-color="#3a2603"/></linearGradient>
-</defs></svg>
 <div id="toast" class="toast" hidden></div>
+<div id="sheetWrap" class="sheet-wrap" hidden><div class="sheet-bg"></div><div class="sheet" id="sheet"><div class="sheet-grip"></div><div id="sheetBody"></div></div></div>
 
-<!-- Auth screen -->
-<main id="auth" class="auth" hidden>
-  <div class="brand"><div class="brand-name">وَذَكِّرْ</div><div class="brand-tag">لعل الذكرى تنفع المؤمنين</div></div>
-  <form id="authForm" class="card form" novalidate>
-    <div class="tabs" role="tablist">
-      <button type="button" id="tabLogin" class="tab on">دخول</button>
-      <button type="button" id="tabSignup" class="tab">حساب جديد</button>
-    </div>
-    <label id="nameRow" hidden>الاسم<input id="name" type="text" autocomplete="name" placeholder="اسمك"></label>
-    <label>البريد الإلكتروني<input id="email" type="email" dir="ltr" autocomplete="email" placeholder="اكتب بريدك الإلكتروني"></label>
-    <label>كلمة المرور<input id="pass" type="password" dir="ltr" autocomplete="current-password" placeholder="ستة أحرف على الأقل"></label>
-    <button id="submitBtn" class="btn" type="submit">دخول</button>
-    <button id="googleBtn" class="btn ghost" type="button">الدخول بحساب جوجل</button>
-    <button id="resetBtn" class="link" type="button">نسيت كلمة المرور؟</button>
-    <p id="authMsg" class="msg" role="alert"></p>
-    <button id="guestBtn" class="btn ghost" type="button">تصفّح بدون حساب</button>
-    <button id="legalLink" class="link" type="button">الخصوصية والشروط</button>
-  </form>
-</main>
+<header id="top" class="top">
+  <button id="backBtn" class="ic" aria-label="رجوع" hidden><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <h1 id="topTitle" class="top-title">دليل الخير</h1>
+  <span class="top-sp"></span>
+</header>
 
-<!-- App -->
-<div id="app" hidden>
-  <header class="top">
-    <button id="backBtn" class="icon" aria-label="رجوع" hidden>→</button>
-    <div id="title" class="top-title">وَذَكِّرْ</div>
-    <button id="logoutBtn" class="icon txt" aria-label="تسجيل الخروج">خروج</button>
-  </header>
-  <main id="view" class="view"></main>
-  <div id="mini" class="mini" hidden>
-    <div id="miTitle" class="mi-t"></div>
-    <input id="miSeek" class="mi-s" type="range" min="0" max="1000" value="0" aria-label="موضع التلاوة">
-    <div class="mi-c"><button id="miPrev" class="mi-b">السابق</button><button id="miPlay" class="mi-b gold">تشغيل</button><button id="miNext" class="mi-b">التالي</button><button id="miClose" class="mi-b">إغلاق</button></div>
-  </div>
-  <nav class="bar">
-    <a href="#/" data-r="home">الرئيسية</a>
-    <a href="#/quran" data-r="quran">المصحف</a>
-    <a href="#/reciters" data-r="reciters">القرّاء</a>
-    <a href="#/prayer" data-r="prayer">الصلاة</a>
-    <a href="#/menu" data-r="menu">القائمة</a>
-    <a href="#/me" data-r="me">حسابي</a>
-  </nav>
-</div>
+<main id="view" class="view"></main>
+
+<nav id="nav" class="nav">
+  <a href="#/" data-r="home"><svg viewBox="0 0 24 24"><path d="M12 3l8 5.2V19a1.6 1.6 0 0 1-1.6 1.6h-4.2v-6h-4.4v6H5.6A1.6 1.6 0 0 1 4 19V8.2L12 3z"/></svg><span>الرئيسية</span></a>
+  <a href="#/quran" data-r="quran"><svg viewBox="0 0 24 24"><path d="M4 6.5C4 5 5 4 6.6 4h3.1c.8 0 1.5.4 1.9 1 .4-.6 1.1-1 1.9-1h3.1C18.2 4 19 5 19 6.5v11c0 .8-.7 1.5-1.5 1.5h-4.2c-.6 0-1 .4-1 1h-1c0-.6-.4-1-1-1H5.5C4.7 19 4 18.3 4 17.5v-11z"/><path d="M12 5v13"/></svg><span>المصحف</span></a>
+  <a href="#/prayer" data-r="prayer"><svg viewBox="0 0 24 24"><path d="M12 3c1.8 1.6 2.6 3.1 2.6 4.6 0 1.6-1.2 2.8-2.6 2.8s-2.6-1.2-2.6-2.8C9.4 6.1 10.2 4.6 12 3z"/><path d="M4 21v-7.2c0-1 .5-1.9 1.4-2.4l3.4-2v11.6"/><path d="M20 21v-7.2c0-1-.5-1.9-1.4-2.4L16 10.2"/><path d="M8.8 21h6.4"/><path d="M8.8 21v-4.6c0-1.8 1.4-3.2 3.2-3.2s3.2 1.4 3.2 3.2V21"/></svg><span>الصلاة</span></a>
+  <a href="#/library" data-r="library"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="15" rx="1.6"/><rect x="9.5" y="5" width="5" height="15" rx="1.6"/><path d="M16.2 6.4l3.6 1c.8.2 1.3 1 1.1 1.8l-3 11.2-4.6-1.2"/></svg><span>المكتبة</span></a>
+  <a href="#/menu" data-r="menu"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>القائمة</span></a>
+</nav>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>
