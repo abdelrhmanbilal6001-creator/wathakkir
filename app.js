@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 16) : 16;
-const VN = "2.11";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 17) : 17;
+const VN = "2.12";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -29,7 +29,6 @@ let S = {
   font: ls("font", 0),
   adminCode: ls("adminCode", null),
   feedback: ls("feedback", []),
-  regCount: ls("regCount", null),
   player: ls("player", { rid: "badr-turki", surah: 1 }),
   downloads: ls("downloads", {}),
 };
@@ -1179,140 +1178,52 @@ async function updateCard() {
   };
 }
 
-/* ------------------------------ Firebase (عدد المسجلين) ------------------------------ */
-const FB_KEY = "AIzaSyC1cSfe_bD4u_ILQotLe-dpx8NM-ubZVyE";
-const FB_PROJ = "wathakkir-80867";
-const FB_ADMIN = "abdelrhmanbilal601@gmail.com";
-let fbSess = ls("fbAuth", null);
-function fbSave(v) { fbSess = v; lsSet("fbAuth", v); }
-async function fbSignIn(email, pass) {
-  const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FB_KEY,
-    { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, password: pass, returnSecureToken: true }) });
-  let j = {};
-  try { j = await r.json(); } catch {}
-  if (!r.ok) { const c = (j.error && j.error.message) || ("HTTP " + r.status); throw new Error(c); }
-  fbSave({ email: j.email, id: j.idToken, rt: j.refreshToken, exp: Date.now() + (parseInt(j.expiresIn, 10) - 60) * 1000 });
-  return j;
+/* ------------------------------ عداد المستخدمين (بدون أي تسجيل دخول) ------------------------------ */
+const CNT = "https://abacus.jasoncameron.dev";
+const CNT_NS = "dalilalkhair-app";
+const CNT_KEY = "installs";
+async function countHitOnce() {
+  if (ls("counted", false)) return;
+  try {
+    const r = await fetch(CNT + "/hit/" + CNT_NS + "/" + CNT_KEY, { cache: "no-store" });
+    if (r.ok) { const j = await r.json(); if (j && j.value >= 0) { lsSet("counted", true); lsSet("count", { n: j.value, t: Date.now() }); } }
+  } catch {}
 }
-async function fbToken() {
-  if (fbSess && fbSess.id && fbSess.exp > Date.now()) return fbSess.id;
-  if (!fbSess || !fbSess.rt) return null;
-  const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + FB_KEY,
-    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(fbSess.rt) });
-  let j = {};
-  try { j = await r.json(); } catch {}
-  if (!r.ok || !j.id_token) { fbSave(null); return null; }
-  fbSave({ email: fbSess.email, id: j.id_token, rt: j.refresh_token, exp: Date.now() + (parseInt(j.expires_in, 10) - 60) * 1000 });
-  return j.id_token;
+async function countRead() {
+  try {
+    const r = await fetch(CNT + "/get/" + CNT_NS + "/" + CNT_KEY + "?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (j && j.value >= 0) { lsSet("count", { n: j.value, t: Date.now() }); return j.value; }
+  } catch {}
+  return null;
 }
-async function fbProfiles() {
-  const t = await fbToken();
-  if (!t) return null;
-  const out = []; let pt = "";
-  for (let i = 0; i < 10; i++) {
-    const u = "https://firestore.googleapis.com/v1/projects/" + FB_PROJ + "/databases/(default)/documents/profiles?pageSize=300"
-      + (pt ? "&pageToken=" + encodeURIComponent(pt) : "");
-    const r = await fetch(u, { headers: { Authorization: "Bearer " + t } });
-    let j = {};
-    try { j = await r.json(); } catch {}
-    if (!r.ok) { const m = (j.error && j.error.message) || ("HTTP " + r.status); throw new Error(m); }
-    for (const d of (j.documents || [])) {
-      const f = d.fields || {};
-      const v = (k) => (f[k] && (f[k].stringValue || f[k].timestampValue)) || "";
-      out.push({ email: v("email"), name: v("name"), joined: v("joined"), seen: v("seen") });
-    }
-    pt = j.nextPageToken || "";
-    if (!pt) break;
-  }
-  return out;
-}
-function fbErrAr(code) {
-  const c = String(code || "");
-  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(c)) return "البريد أو كلمة المرور غير صحيحة";
-  if (/TOO_MANY_ATTEMPTS/.test(c)) return "محاولات كثيرة، انتظر قليلًا ثم أعد المحاولة";
-  if (/PERMISSION_DENIED|Missing or insufficient permissions/.test(c)) return "هذا الحساب ليس حساب المشرف، أو قواعد قاعدة البيانات تمنع القراءة";
-  if (/NETWORK|Failed to fetch|Load failed/i.test(c)) return "تعذّر الاتصال بالإنترنت";
-  return "تعذّر الاتصال: " + c;
-}
-function regCard(msg) {
-  const c = S.regCount;
-  const when = (c && c.t) ? new Date(c.t).toLocaleString("ar-EG-u-ca-gregory", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+function regCard(n, msg, loading) {
+  const cached = ls("count", null);
+  const v = (n != null) ? n : (cached ? cached.n : null);
+  const t = (n != null) ? Date.now() : (cached ? cached.t : null);
+  const when = t ? new Date(t).toLocaleString("ar-EG-u-ca-gregory", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   return `<div class="card" style="text-align:center">
-    <div class="t" style="font-weight:700">عدد المسجلين في التطبيق</div>
-    ${c ? `<b style="color:var(--green-d);font-size:40px;display:block;line-height:1.25;margin-top:4px">${AR(c.n)}</b>
-      <div class="s" style="color:var(--mut);font-size:12.5px">مستخدم مسجّل · آخر تحديث ${esc(when)}</div>`
-      : `<div class="s" style="color:var(--mut);font-size:12.5px;margin-top:6px">يُقرأ من حساب المشرف في فايربيز. لا يحتاج الناس أي تسجيل دخول.</div>`}
+    <div class="t" style="font-weight:700">عدد المستخدمين</div>
+    ${v != null ? `<b style="color:var(--green-d);font-size:42px;display:block;line-height:1.2;margin-top:4px">${AR(v)}</b>
+      <div class="s" style="color:var(--mut);font-size:12.5px">مستخدم · آخر تحديث ${esc(when)}</div>`
+      : `<div class="s" style="color:var(--mut);font-size:12.5px;margin-top:6px">${loading ? "جارٍ القراءة..." : "تعذّر قراءة العدد الآن"}</div>`}
     ${msg ? `<div class="hint" style="margin-top:10px">${esc(msg)}</div>` : ""}
-    <button class="btn ghost" id="fbLink" style="margin-top:12px">${c ? "تحديث العدد" : "ربط وعرض العدد"}</button>
+    <button class="btn ghost" id="cntRef" style="margin-top:12px">تحديث العدد</button>
   </div>`;
-}
-function regLinkSheet() {
-  openSheet("ربط حساب المشرف", `
-    <div style="color:var(--mut);font-size:12.5px;margin-bottom:12px;line-height:1.8">مرة واحدة على هذا الجهاز فقط، وبعدها العدد يظهر تلقائيًا كل مرة. الحساب هو حساب المشرف (${esc(FB_ADMIN)}).</div>
-    <label class="field"><input id="fbMail" type="email" dir="ltr" value="${esc(FB_ADMIN)}" placeholder="بريد المشرف" /></label>
-    <label class="field"><input id="fbPass" type="password" dir="ltr" placeholder="كلمة مرور حساب المشرف" /></label>
-    <div id="fbMsg"></div>
-    <button class="btn" id="fbGo" style="margin-top:10px">ربط وعرض العدد</button>`);
-  const go = async () => {
-    const m = $("#fbMail").value.trim(), p = $("#fbPass").value;
-    const msg = $("#fbMsg");
-    if (!m || !p) { msg.innerHTML = `<div class="hint">أدخل البريد وكلمة المرور</div>`; return; }
-    $("#fbGo").disabled = true; $("#fbGo").textContent = "جارٍ الربط...";
-    try {
-      await fbSignIn(m, p);
-      closeSheet(); toast("تم الربط");
-      await paintReg();
-    } catch (e) {
-      msg.innerHTML = `<div class="hint">${esc(fbErrAr(e.message))}</div>`;
-      $("#fbGo").disabled = false; $("#fbGo").textContent = "ربط وعرض العدد";
-    }
-  };
-  $("#fbGo").onclick = go;
 }
 async function paintReg() {
   const box = $("#regBox");
   if (!box) return;
-  if (!fbSess) {
-    if (!S.regCount) {
-      try {
-        const r = await fetch("stats.json?t=" + Date.now(), { cache: "no-store" });
-        if (r.ok) {
-          const j = await r.json();
-          if (j && j.registered >= 0) { S.regCount = { n: +j.registered, t: Date.parse(j.updated || "") || Date.now() }; save("regCount"); }
-        }
-      } catch {}
-      if (!box.isConnected) return;
-    }
-    box.innerHTML = regCard("");
-    $("#fbLink").onclick = () => regLinkSheet();
-    return;
-  }
-  if (!S.regCount) box.innerHTML = `<div class="card" style="text-align:center"><div class="hint">جارٍ جلب عدد المسجلين...</div></div>`;
-  let rows = null, err = "";
-  try { rows = await fbProfiles(); }
-  catch (e) { err = fbErrAr(e.message); }
+  const cached = ls("count", null);
+  box.innerHTML = regCard(null, "", !cached);
+  const bind = () => { const b = $("#cntRef"); if (b) b.onclick = () => paintReg(); };
+  bind();
+  try { await countHitOnce(); } catch {}
+  const n = await countRead();
   if (!box.isConnected) return;
-  if (err || rows === null) {
-    box.innerHTML = regCard(err || "انتهت الجلسة");
-    $("#fbLink").onclick = () => { fbSave(null); regLinkSheet(); };
-    return;
-  }
-  S.regCount = { n: rows.length, t: Date.now() }; save("regCount");
-  const ts = (x) => { const t = Date.parse(x.joined || x.seen || ""); return isNaN(t) ? 0 : t; };
-  rows.sort((a, b) => ts(b) - ts(a));
-  const fd = (x) => { const t = Date.parse(x || ""); return isNaN(t) ? "—" : AR(new Date(t).toLocaleDateString("en-GB")); };
-  box.innerHTML = `<div class="card" style="text-align:center">
-      <div class="t" style="font-weight:700">عدد المسجلين في التطبيق</div>
-      <b style="color:var(--green-d);font-size:40px;display:block;line-height:1.25;margin-top:4px">${AR(rows.length)}</b>
-      <div class="s" style="color:var(--mut);font-size:12.5px">مستخدم مسجّل · آخر تحديث ${new Date().toLocaleString("ar-EG-u-ca-gregory", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
-      <button class="btn ghost" id="fbRef" style="margin-top:12px">تحديث العدد</button>
-    </div>
-    ${rows.length ? `<div class="sec-row"><h2>المسجّلون</h2></div>` + rows.map((r) => `<div class="log-item"><div class="m" dir="ltr" style="text-align:right">${esc(r.email || "—")}</div><div class="d">${esc(r.name || "بلا اسم")} · سجّل ${fd(r.joined)} · آخر دخول ${fd(r.seen)}</div></div>`).join("") : `<div class="empty">لا يوجد مسجّلون بعد</div>`}
-    <button class="btn ghost" id="fbOut" style="margin-top:10px">فصل حساب المشرف من هذا الجهاز</button>`;
-  $("#fbRef").onclick = () => paintReg();
-  $("#fbOut").onclick = () => { fbSave(null); toast("تم الفصل"); paintReg(); };
+  box.innerHTML = regCard(n, n == null && !cached ? "تحتاج اتصالًا بالإنترنت لقراءة العدد" : "", false);
+  bind();
 }
 
 /* ------------------------------ admin inbox ------------------------------ */
@@ -1467,6 +1378,7 @@ window.addEventListener("unhandledrejection", (ev) => { try { showFatalJs(ev.rea
 (async () => {
   try { cacheReciters = await load("reciters"); } catch {}
   try { route(); } catch (e) { showFatalJs(e); }
+  try { countHitOnce(); } catch {}
   syncNative();
   setTimeout(() => { if ((location.hash || "#/") === "#/") autoBanner().catch(() => {}); }, 1200);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
