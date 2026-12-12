@@ -96,5 +96,12 @@
 "base": "https://cdn.mp3quran.net/audio/badr-turki/r1/",
 "photo": "img/rec/turki.jpg",
 "auto": true
+},
+{
+"id": "islam",
+"name": "إسلام صبحي",
+"base": "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
+"photo": "img/rec/islam.jpg",
+"auto": false
 }
 ]

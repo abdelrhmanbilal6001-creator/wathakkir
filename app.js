@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 12) : 12;
-const VN = "2.7";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 13) : 13;
+const VN = "2.8";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -1049,7 +1049,7 @@ function devView() {
   </div>
   <div class="card">
     <div class="t" style="font-weight:700;margin-bottom:6px">مصادر المحتوى</div>
-    <div class="s" style="color:var(--mut);font-size:13px;line-height:1.9">نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص عن عاصم).<br/>الأذكار: حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.<br/>التلاوات: mp3quran.net. المواقيت: حساب فلكي بطريقة الهيئة المصرية العامة للمساحة.</div>
+    <div class="s" style="color:var(--mut);font-size:13px;line-height:1.9">نص المصحف: مجمع الملك فهد لطباعة المصحف الشريف (رواية حفص عن عاصم).<br/>الأذكار: حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني.<br/>التلاوات: mp3quran.net.<br/>صور بعض القراء: ويكيميديا كومنز (CC BY-SA 4.0) وبعضها مقصوص من واجهة التطبيق القديم. المواقيت: حساب فلكي بطريقة الهيئة المصرية العامة للمساحة.</div>
   </div>`;
 }
 function contactView() {
