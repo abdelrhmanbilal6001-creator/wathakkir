@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 15) : 15;
-const VN = "2.10";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 16) : 16;
+const VN = "2.11";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -1086,28 +1086,56 @@ async function hash(s) {
     return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
   } catch { return "p" + s.split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); }
 }
+function devId() { let d = ls("devId", null); if (!d) { d = Math.random().toString(36).slice(2, 10); lsSet("devId", d); } return d; }
+async function ntfyReviews() {
+  const r = await fetch(NT + "/json?poll=1&since=all");
+  const txt = await r.text();
+  const out = [];
+  for (const line of txt.split("\n")) {
+    if (!line) continue;
+    let e; try { e = JSON.parse(line); } catch { continue; }
+    if (!e || e.event !== "message" || !e.message) continue;
+    const m = e.message.match(/\n#d:([a-z0-9]+)\s*$/);
+    const dev = m ? m[1] : "";
+    const body = m ? e.message.slice(0, m.index) : e.message;
+    const lines = body.split("\n");
+    if (!/^تقييم/.test(lines[0] || "")) continue;
+    out.push({ id: e.id, t: e.time, head: lines[0] || "", when: lines[1] || "", text: lines.slice(2).join("\n").trim(), mine: !!(dev && dev === devId()) });
+  }
+  out.sort((a, b) => b.t - a.t);
+  return out;
+}
 function feedbackView() {
   head("تقييم التطبيق", true);
   view.innerHTML = `<div class="card">
     <div class="t" style="font-weight:700;margin-bottom:4px">رأيك يهمّنا</div>
-    <div class="s" style="color:var(--mut);font-size:13px;margin-bottom:12px">اكتب رأيك في التطبيق وأي إضافات تحب أن تراها، وستصل رسالتك إلى المشرف.</div>
+    <div class="s" style="color:var(--mut);font-size:13px;margin-bottom:12px">اكتب رأيك في التطبيق وأي إضافات تحب أن تراها. رسالتك تظهر في القائمة تحت، ويقرأها كل من يفتح هذه الخانة.</div>
     <label class="field"><input id="fbName" placeholder="اسمك (اختياري)" /></label>
     <label class="field"><textarea id="fbText" placeholder="اكتب رأيك وإضافاتك هنا..."></textarea></label>
     <button class="btn" id="fbSend">إرسال</button>
   </div>
-  <div class="hint">تُرسل الرسالة إلى المشرف، ويحتفظ الخادم المجاني بها نحو ١٢ ساعة. أي رسالة تُحفظ أيضًا على جهازك.</div>
-  <div id="fbLog"></div>`;
-  const paintLog = () => {
-    const f = S.feedback.slice(0, 8);
-    $("#fbLog").innerHTML = f.length ? `<div class="sec-row"><h2>ما أرسلته من هذا الجهاز</h2></div>` + f.map((x) => `<div class="log-item"><div class="m">${esc(x.text)}</div><div class="d">${esc(x.when)}</div></div>`).join("") : "";
+  <div class="sec-row"><h2>تقييمات الزوار</h2><button class="btn sm ghost" id="fbRef">تحديث</button></div>
+  <div id="fbBoard"><div class="hint">جارٍ تحميل التقييمات...</div></div>
+  <div class="hint">التقييمات في سجل عام: أي حد يقدر يقراها، ومحدش يقدر يعدّل أو يمسح رسالة غيره.</div>`;
+  const paintBoard = async () => {
+    const box = $("#fbBoard");
+    if (!box) return;
+    let rows = [];
+    try { rows = await ntfyReviews(); } catch { box.innerHTML = `<div class="empty">تعذّر تحميل التقييمات الآن</div>`; return; }
+    if (!box.isConnected) return;
+    box.innerHTML = rows.length ? rows.map((r) => `<div class="log-item">
+        <div class="m">${esc(r.text)}</div>
+        <div class="d">${esc(r.head.replace(/^تقييم\s*—\s*/, ""))} · ${esc(r.when)}${r.mine ? " · رسالتك" : ""}</div>
+      </div>`).join("") : `<div class="empty">لا توجد تقييمات بعد — كن أول من يكتب</div>`;
   };
-  paintLog();
+  paintBoard();
+  $("#fbRef").onclick = () => paintBoard();
   $("#fbSend").onclick = async () => {
     const name = $("#fbName").value.trim(), text = $("#fbText").value.trim();
     if (text.length < 3) { toast("اكتب رسالتك أولًا"); return; }
     const btn = $("#fbSend"); btn.disabled = true; btn.textContent = "جارٍ الإرسال...";
     const when = new Date().toLocaleString("ar-EG-u-ca-gregory");
-    const body = `تقييم — ${name || "بدون اسم"}\n${when}\n${text}`;
+    const body = `تقييم — ${name || "بدون اسم"}\n${when}\n${text}\n#d:${devId()}`;
     let ok = false;
     try {
       const r = await fetch(NT, { method: "POST", body, headers: { Title: "DalilAlKhair", Tags: "star" } });
@@ -1116,8 +1144,8 @@ function feedbackView() {
     S.feedback.unshift({ text, when, name, sent: ok }); S.feedback = S.feedback.slice(0, 50); save("feedback");
     btn.disabled = false; btn.textContent = "إرسال";
     $("#fbText").value = "";
-    paintLog();
     toast(ok ? "تم إرسال تقييمك، شكرًا لك" : "حُفظت الرسالة على جهازك، وسيُعاد الإرسال عند توفر اتصال");
+    if (ok) setTimeout(paintBoard, 800);
   };
 }
 
@@ -1288,12 +1316,33 @@ async function paintReg() {
 }
 
 /* ------------------------------ admin inbox ------------------------------ */
+function adminLocked(title, msg, label, fn) {
+  view.innerHTML = `<div class="card" style="text-align:center">
+    <div class="t" style="font-weight:700">${esc(title)}</div>
+    <div class="s" style="color:var(--mut);font-size:13px;margin-top:6px">${esc(msg)}</div>
+    <button class="btn" id="lkGo" style="margin-top:12px">${esc(label)}</button>
+  </div>`;
+  const b = $("#lkGo");
+  if (b) b.onclick = fn;
+}
 async function adminView() {
-  head("المشرف", true);
-  if (!S.adminCode) { adminSetup(); return; }
-  const saved = sessionStorage.getItem("dk.admin");
-  if (saved !== "1") { adminLogin(); return; }
-  await adminInbox();
+  try { head("المشرف", true); } catch {}
+  let code = null;
+  try { code = (typeof S.adminCode === "string" && S.adminCode.length >= 32) ? S.adminCode : null; } catch { code = null; }
+  if (!code) {
+    adminLocked("خانة المشرف مقفولة", "لم يُعيَّن كود للمشرف على هذا الجهاز بعد.", "تعيين كود المشرف", () => { try { adminSetup(); } catch { location.hash = "#/"; } });
+    return;
+  }
+  let sess = null;
+  try { sess = sessionStorage.getItem("dk.admin"); } catch { sess = null; }
+  if (sess !== "1") {
+    adminLocked("خانة المشرف مقفولة", "أدخل كود المشرف للدخول.", "إدخال الكود", () => { try { adminLogin(); } catch { location.hash = "#/"; } });
+    return;
+  }
+  try { await adminInbox(); }
+  catch (e) {
+    try { adminLocked("خانة المشرف مقفولة", "حدث خطأ غير متوقع.", "إعادة المحاولة", () => { try { sessionStorage.removeItem("dk.admin"); } catch {} location.hash = "#/"; route(); }); } catch {}
+  }
 }
 function adminSetup() {
   view.innerHTML = `<div class="card">
@@ -1321,8 +1370,18 @@ function adminLogin() {
   </div>`;
   $("#acGo").onclick = async () => {
     const v = $("#acIn").value.trim();
-    if ((await hash(v)) === S.adminCode) { sessionStorage.setItem("dk.admin", "1"); route(); }
-    else toast("رمز غير صحيح");
+    let fails = 0, until = 0;
+    try { fails = parseInt(sessionStorage.getItem("dk.fails") || "0", 10) || 0; until = parseInt(sessionStorage.getItem("dk.failsUntil") || "0", 10) || 0; } catch {}
+    if (until && Date.now() < until) { toast("محاولات كثيرة، انتظر قليلًا"); return; }
+    let ok = false;
+    try { ok = (await hash(v)) === S.adminCode; } catch { ok = false; }
+    if (ok) { try { sessionStorage.setItem("dk.admin", "1"); sessionStorage.removeItem("dk.fails"); sessionStorage.removeItem("dk.failsUntil"); } catch {} route(); return; }
+    fails++;
+    try {
+      sessionStorage.setItem("dk.fails", String(fails));
+      if (fails >= 5) { sessionStorage.setItem("dk.failsUntil", String(Date.now() + 60000)); sessionStorage.setItem("dk.fails", "0"); toast("محاولات كثيرة، انتظر دقيقة"); }
+      else toast("رمز غير صحيح");
+    } catch { toast("رمز غير صحيح"); }
   };
   $("#acForget").onclick = () => { S.adminCode = null; save("adminCode"); toast("أعد إنشاء الرمز"); route(); };
 }
@@ -1346,9 +1405,16 @@ async function adminInbox() {
   </div>
   ${msgs.length ? msgs.map((m) => `<div class="log-item"><div class="m">${esc(m.text)}</div><div class="d">${new Date(m.t * 1000).toLocaleString("ar-EG-u-ca-gregory")}</div></div>`).join("") : `<div class="empty">لا توجد رسائل جديدة الآن</div>`}
   ${S.feedback.length ? `<div class="sec-row"><h2>رسائل هذا الجهاز</h2></div>` + S.feedback.map((f) => `<div class="log-item"><div class="m">${esc(f.text)}</div><div class="d">${esc(f.when)}${f.sent ? " · أُرسلت" : " · لم تُرسل"}</div></div>`).join("") : ""}
-  <button class="btn ghost" id="adOut" style="margin-top:10px">خروج من المشرف</button>`;
+  <button class="btn ghost" id="adReset" style="margin-top:10px">إعادة تعيين كود المشرف</button>
+  <button class="btn ghost" id="adOut" style="margin-top:8px">خروج من المشرف</button>`;
   $("#adRef").onclick = () => route();
   $("#adOut").onclick = () => { sessionStorage.removeItem("dk.admin"); toast("تم الخروج"); location.hash = "#/menu"; };
+  let resetArmed = false;
+  $("#adReset").onclick = () => {
+    if (!resetArmed) { resetArmed = true; $("#adReset").textContent = "اضغط مرة أخرى للتأكيد (سيُمسح الكود)"; return; }
+    S.adminCode = null; save("adminCode"); sessionStorage.removeItem("dk.admin");
+    toast("تم مسح الكود، اكتب كودًا جديدًا"); location.hash = "#/admin"; route();
+  };
 }
 
 /* ------------------------------ auto download banner ------------------------------ */
