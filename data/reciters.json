@@ -103,5 +103,12 @@
 "base": "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
 "photo": "img/rec/islam.jpg",
 "auto": false
+},
+{
+"id": "qatami",
+"name": "ناصر القطامي",
+"base": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/",
+"photo": "img/rec/qatami.jpg",
+"auto": false
 }
 ]
