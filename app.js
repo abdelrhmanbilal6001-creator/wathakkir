@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 17) : 17;
-const VN = "2.12";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 18) : 18;
+const VN = "2.13";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -1304,7 +1304,7 @@ async function adminInbox() {
     const r = await fetch(NT + "/json?poll=1&since=all");
     const txt = await r.text();
     msgs = txt.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
-      .filter((e) => e && e.event === "message" && e.message).map((e) => ({ text: e.message, t: e.time }));
+      .filter((e) => e && e.event === "message" && e.message).map((e) => ({ text: e.message.replace(/\n#d:[a-z0-9]+\s*$/, ""), t: e.time }));
   } catch {}
   msgs.sort((a, b) => b.t - a.t);
   const ib = $("#inboxBox") || view;
