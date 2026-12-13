@@ -59,6 +59,30 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                try {
+                    Uri u = req.getUrl();
+                    if (u == null || HOST.equals(u.getHost())) return false;
+                    String sc = u.getScheme();
+                    if ("http".equals(sc) || "https".equals(sc) || "mailto".equals(sc) || "tel".equals(sc)) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, u));
+                        return true;
+                    }
+                } catch (Throwable t) { CrashLog.log(MainActivity.this, "url", t); }
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                try {
+                    Uri u = Uri.parse(url);
+                    if (u == null || HOST.equals(u.getHost())) return false;
+                    startActivity(new Intent(Intent.ACTION_VIEW, u));
+                    return true;
+                } catch (Throwable t) { return true; }
+            }
+
+            @Override
             public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 try { CrashLog.write(MainActivity.this, Thread.currentThread(), new RuntimeException("WebView renderer gone")); } catch (Throwable ignored) {}
                 try { showFatal("توقف محرّك العرض. أعد فتح التطبيق.", null); } catch (Throwable ignored) {}
