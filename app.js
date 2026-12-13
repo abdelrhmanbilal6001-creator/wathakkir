@@ -7,8 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
-const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 18) : 18;
-const VN = "2.13";
+const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 19) : 19;
+const VN = "2.14";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -31,6 +31,10 @@ let S = {
   feedback: ls("feedback", []),
   player: ls("player", { rid: "badr-turki", surah: 1 }),
   downloads: ls("downloads", {}),
+  lastPage: ls("lastPage", null),
+  mfont: ls("mfont", 0),
+  pmode: ls("pmode", "mushaf"),
+  seenUpdates: ls("seenUpdates", null),
 };
 function save(k) { lsSet(k, S[k]); }
 
@@ -85,6 +89,8 @@ const ICON = {
   prayer: `<svg viewBox="0 0 48 48" fill="none" stroke="#12805E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M24 10c3 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1-4 4-7z" fill="#9CC7B7" stroke="none"/><path d="M10 38V28c0-2 1-3 3-4l6-3v17" fill="#CFE5DB"/><path d="M38 38V26c0-2-1-3-3-4l-3-2"/><path d="M17 38v-6a7 7 0 0 1 14 0v6" fill="#CFE5DB"/><path d="M8 38h32"/></svg>`,
   library: `<svg viewBox="0 0 48 48" fill="none" stroke="#12805E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="12" width="12" height="24" rx="4" fill="#CFE5DB"/><rect x="24" y="8" width="12" height="28" rx="4" fill="#9CC7B7"/></svg>`,
   admin: `<svg viewBox="0 0 48 48" fill="none" stroke="#12805E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6l14 5v12c0 9-6 15-14 19-8-4-14-10-14-19V11l14-5z" fill="#CFE5DB"/><path d="M24 17l2.3 4.7 5.2.7-3.8 3.6.9 5.1-4.6-2.5-4.6 2.5.9-5.1-3.8-3.6 5.2-.7z" fill="#12805E" stroke="none"/></svg>`,
+  prophets: `<svg viewBox="0 0 48 48" fill="none" stroke="#12805E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10h16a6 6 0 0 1 6 6v22H18a6 6 0 0 1-6-6V10z" fill="#CFE5DB"/><path d="M12 10v22a6 6 0 0 0 6 6"/><path d="M20 18h8M20 24h8"/></svg>`,
+  updates: `<svg viewBox="0 0 48 48" fill="none" stroke="#12805E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="15" fill="#CFE5DB"/><path d="M24 15v10l6 4"/><path d="M24 8v3M24 37v3M8 24h3M37 24h3"/></svg>`,
   bell: `<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>`,
   search: `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>`,
   cal: `<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`,
@@ -135,6 +141,11 @@ const ROUTES = [
   [/^\/quran$/, (m) => quranView(), "quran"],
   [/^\/quran\/(\d+)$/, (m) => readerView(+m[1]), "reader"],
   [/^\/quran\/p\/(\d+)$/, (m) => pageView(+m[1]), "reader"],
+  [/^\/quran\/p\/(\d+)\/tafsir$/, (m) => pageView(+m[1], "tafsir"), "reader"],
+  [/^\/quran\/p\/(\d+)\/mushaf$/, (m) => pageView(+m[1], "mushaf"), "reader"],
+  [/^\/prophets$/, () => prophetsView(), "home"],
+  [/^\/prophets\/([\w-]+)$/, (m) => prophetView(m[1]), "home"],
+  [/^\/updates$/, () => updatesView(), "menu"],
   [/^\/reciters$/, () => recitersView(), "quran"],
   [/^\/reciters\/([\w-]+)$/, (m) => reciterView(m[1]), "quran"],
   [/^\/player\/([\w-]+)\/(\d+)$/, (m) => playerView(m[1], +m[2]), "player"],
@@ -258,7 +269,7 @@ async function homeView() {
     ["adhkar", "الأذكار", "#/adhkar"], ["reciters", "القراء", "#/reciters"], ["mushaf", "المصحف", "#/quran"],
     ["qibla", "القبلة", "#/qibla"], ["tasbeeh", "السبحة", "#/tasbeeh"], ["ruqyah", "الرقية", "#/ruqyah"],
     ["khatma", "الختمة", "#/khatma"], ["prayer", "الصلاة", "#/prayer"], ["library", "المكتبة", "#/library"],
-    ["admin", "المشرف", "#/admin"],
+    ["prophets", "قصص الأنبياء", "#/prophets"], ["admin", "المشرف", "#/admin"], ["updates", "التحديثات", "#/updates"],
   ];
   view.innerHTML = `
   <div id="updBox"></div>
@@ -274,16 +285,16 @@ async function homeView() {
   </div>
   <div class="meta-row"><span>${esc(hijri())}</span>${ICON.cal}</div>
   <div class="meta-row"><span>${np ? "صلاة " + np.ar + " بعد " + durText(np.in) : "جارٍ حساب المواقيت..."}</span>${ICON.clock}</div>
-  <a class="cont" href="${lr ? `#/quran/${lr.s}` : "#/quran"}">
+  <a class="cont" href="${S.lastPage ? `#/quran/p/${S.lastPage}` : (lr ? `#/quran/${lr.s}` : "#/quran")}">
     <div class="art"><svg viewBox="0 0 200 160" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M40 40c30-14 60-14 90 0M40 40v70c30-14 60-14 90 0V40" opacity=".9"/><path d="M52 52c20-8 40-8 60 0M52 64c20-8 40-8 60 0" opacity=".5"/><circle cx="150" cy="90" r="26" opacity=".5"/></svg></div>
     <div class="c-t">القراءة من حيث توقفت...</div>
-    <div class="c-s">${lr ? "توقفت عند سورة " + esc(lr.name || "") : "ابدأ رحلتك مع القرآن الكريم"}</div>
+    <div class="c-s">${S.lastPage ? "توقفت عند صفحة " + AR(S.lastPage) : (lr ? "توقفت عند سورة " + esc(lr.name || "") : "ابدأ رحلتك مع القرآن الكريم")}</div>
     <div class="c-p">${lr ? "الآية " + AR(lr.a) : "المصحف الشريف"}</div>
     <div class="btn-w">${lr ? "متابعة" : "ابدأ القراءة"}</div>
   </a>
   <div class="sec-title">أنوار الإيمان بين يديك</div>
   <div class="grid">
-    ${tiles.map(([ic, lb, href]) => `<a class="tile" href="${href}"><span class="art">${ICON[ic]}</span><b>${lb}</b></a>`).join("")}
+    ${tiles.map(([ic, lb, href]) => `<a class="tile" href="${href}"><span class="art">${ICON[ic]}${ic === "updates" && S.seenUpdates !== VN ? '<span class="dot"></span>' : ""}</span><b>${lb}</b></a>`).join("")}
   </div>
   ${ay ? `<div class="ayah-card" style="margin-top:20px">
     <div class="ac-top"><span>آية اليوم</span><b>سورة ${esc(ay.name)} (${AR(ay.s)})</b></div>
@@ -1022,7 +1033,9 @@ function menuView() {
   view.innerHTML = `
   <a class="row" href="#/bookmark"><span class="grow"><span class="t">الانتقال إلى العلامة</span><span class="s">${S.bookmarks.length ? esc(S.bookmarks[0].name || "") : "لا توجد علامة"}</span></span><span class="chev">${ICON.bookmark}</span></a>
   <div class="row"><span class="grow"><span class="t">الوضع الليلي</span></span><button class="switch ${S.night ? "on" : ""}" id="mNight"><i></i></button></div>
+  <a class="row" href="#/prophets"><span class="grow"><span class="t">قصص الأنبياء</span><span class="s">مختصرة وموثّقة من القرآن</span></span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/stories"><span class="grow"><span class="t">القصص النبوية والدينية</span><span class="s">قراءة فقط</span></span><span class="chev">${ICON.left}</span></a>
+  <a class="row" href="#/updates"><span class="grow"><span class="t">التحديثات</span><span class="s">كل نسخة وما تغيّر فيها</span>${S.seenUpdates !== VN ? '<span class="newdot">جديد</span>' : ""}</span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/dev"><span class="grow"><span class="t">عن المطورين</span></span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/contact"><span class="grow"><span class="t">تواصل معنا</span></span><span class="chev">${ICON.left}</span></a>
   <button class="row" id="mShare"><span class="grow"><span class="t">شارك تؤجر</span><span class="s">شارك رابط التطبيق مع من تحب</span></span><span class="chev">${ICON.share}</span></button>
@@ -1386,12 +1399,132 @@ window.addEventListener("unhandledrejection", (ev) => { try { showFatalJs(ev.rea
 })();
 window.addEventListener("online", () => { syncNative(); });
 
-async function pageView(p) {
-  const idx = await load("index");
-  const ref = idx.pages.find((x) => x.n === p) || idx.pages[0];
-  location.hash = "#/quran/" + ref.s;
-  setTimeout(() => {
-    const el = document.getElementById("a" + ref.a);
-    if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("on"); }
-  }, 700);
+let pageIdx = null;
+function buildPageIdx(q) {
+  if (pageIdx) return pageIdx;
+  pageIdx = {};
+  for (const s of q) for (const a of s.ayahs) { (pageIdx[a.p] = pageIdx[a.p] || []).push({ s, a }); }
+  return pageIdx;
 }
+let tafData = null;
+async function tafOf(sn) {
+  if (!tafData) tafData = await load("tafsir").catch(() => []);
+  return (tafData[sn - 1] || []);
+}
+function ayahMark(n) { return `<span class="num">${AR(n)}</span>`; }
+async function pageView(p, mode) {
+  const q = await load("quran");
+  const idx = buildPageIdx(q);
+  p = Math.max(1, Math.min(604, p || 1));
+  const items = idx[p] || [];
+  if (!items.length) { location.hash = "#/quran"; return; }
+  mode = mode || S.pmode || "mushaf";
+  S.pmode = mode; save("pmode");
+  S.lastPage = p; save("lastPage");
+  const firstS = items[0].s, lastS = items[items.length - 1].s;
+  head(firstS.name === lastS.name ? firstS.name : firstS.name + " — " + lastS.name, true);
+  navMark("reader");
+  const bodyHtml = items.map(({ s, a }) => {
+    const head1 = a.n === 1 ? `<div class="sur-head">سُورَةُ ${esc(s.name)}</div>` + (s.n !== 1 && s.n !== 9 ? '<div class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' : "") : "";
+    return head1 + `<span class="ayah" data-s="${s.n}" data-a="${a.n}" id="a${a.n}">${esc(a.t.replace(/^\ufeff/, ""))}${ayahMark(a.n)}</span> `;
+  }).join("");
+  view.innerHTML = `
+  <div class="ptabs">
+    <button class="ptab ${mode === "mushaf" ? "on" : ""}" data-m="mushaf">المصحف</button>
+    <button class="ptab ${mode === "tafsir" ? "on" : ""}" data-m="tafsir">التفسير</button>
+    <span class="grow"></span>
+    <button class="pfs" id="pfPlus" aria-label="تكبير">A+</button>
+    <button class="pfs" id="pfMinus" aria-label="تصغير">A−</button>
+  </div>
+  <div class="mushaf ${mode === "tafsir" ? "tf" : ""}" id="mushaf">
+    <div class="mushaf-head"><span>${esc(firstS.name)}</span><span>${AR(p)}</span></div>
+    <div class="mushaf-body" id="mb">${mode === "tafsir" ? '<div class="hint">جارٍ تحميل التفسير...</div>' : bodyHtml}</div>
+    <div class="mushaf-foot">
+      <button id="pgPrev" aria-label="السابق">›</button>
+      <span>صفحة ${AR(p)} من ${AR(604)}</span>
+      <button id="pgNext" aria-label="التالي">‹</button>
+    </div>
+  </div>`;
+  $$(".ptab").forEach((b) => (b.onclick = () => { location.hash = "#/quran/p/" + p + (b.dataset.m === "tafsir" ? "/tafsir" : ""); }));
+  const go = (d) => { const n = p + d; if (n < 1 || n > 604) { toast(n < 1 ? "أول صفحة" : "آخر صفحة"); return; } location.hash = "#/quran/p/" + n + (mode === "tafsir" ? "/tafsir" : ""); };
+  $("#pgPrev").onclick = () => go(-1);
+  $("#pgNext").onclick = () => go(1);
+  const setFont = (d) => { S.mfont = Math.max(-3, Math.min(6, (S.mfont || 0) + d)); save("mfont"); applyPFont(); };
+  $("#pfPlus").onclick = () => setFont(1);
+  $("#pfMinus").onclick = () => setFont(-1);
+  function applyPFont() {
+    const ff = S.mfont || 0;
+    $$(".mushaf-body .ayah").forEach((e) => (e.style.fontSize = (20 + ff * 2.5) + "px"));
+    $$(".mushaf-body .tf-ayah").forEach((e) => (e.style.fontSize = (21 + ff * 2) + "px"));
+    $$(".mushaf-body .tf-body").forEach((e) => (e.style.fontSize = (16 + ff * 1.5) + "px"));
+  }
+  if (mode === "tafsir") {
+    const parts = [];
+    for (const { s, a } of items) {
+      const tf = await tafOf(s.n);
+      const t = tf[a.n - 1] || "";
+      parts.push(`<div class="tf-item"><div class="tf-ayah">${esc(a.t.replace(/^\ufeff/, ""))} ${ayahMark(a.n)}<span class="tf-ref">${esc(s.name)}: ${AR(a.n)}</span></div><div class="tf-body">${esc(t || "لا يتوفر تفسير لهذه الآية.")}</div></div>`);
+    }
+    const mb = $("#mb");
+    if (mb) { mb.innerHTML = parts.join(""); applyPFont(); }
+  } else {
+    applyPFont();
+    const mb = $("#mb");
+    if (mb) {
+      const zNext = document.createElement("div"); zNext.className = "pgz next";
+      const zPrev = document.createElement("div"); zPrev.className = "pgz prev";
+      zNext.onclick = () => go(1); zPrev.onclick = () => go(-1);
+      mb.appendChild(zNext); mb.appendChild(zPrev);
+      let sx = 0, sy = 0, moved = false;
+      mb.addEventListener("touchstart", (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, { passive: true });
+      mb.addEventListener("touchmove", () => { moved = true; }, { passive: true });
+      mb.addEventListener("touchend", (e) => {
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) { if (dx < 0) go(1); else go(-1); }
+        else if (!moved && Math.abs(dx) < 12) { const r = mb.getBoundingClientRect(); const x = t.clientX - r.left; if (x < r.width * 0.33) go(1); else if (x > r.width * 0.67) go(-1); }
+      }, { passive: true });
+    }
+  }
+}
+
+/* ------------------------------ قصص الأنبياء ------------------------------ */
+async function prophetsView() {
+  head("قصص الأنبياء", true);
+  const list = await load("prophets");
+  view.innerHTML = `<div class="hint" style="margin-bottom:12px">قصص مختصرة مستندة إلى القرآن الكريم، لكل نبي على حدة.</div>
+  <div class="list">${list.map((p, i) => `<a class="row" href="#/prophets/${p.id}">
+    <span class="chev">${ICON.left}</span>
+    <span class="grow"><span class="t">${esc(p.name)}</span><span class="s">${esc(p.title)}${p.place ? " · " + esc(p.place) : ""}</span></span>
+    <span class="pnum">${AR(i + 1)}</span></a>`).join("")}</div>`;
+}
+async function prophetView(id) {
+  const list = await load("prophets");
+  const p = list.find((x) => x.id === id);
+  if (!p) { location.hash = "#/prophets"; return; }
+  head(p.name, true);
+  view.innerHTML = `<div class="card" style="text-align:center">
+      <div style="font-family:'ArefRuqaa',serif;font-size:30px;color:var(--green-d);line-height:1.6">${esc(p.name)}</div>
+      <div class="s" style="color:var(--mut);font-size:13px">${esc(p.title)}</div>
+      ${p.place ? `<div class="s" style="color:var(--mut);font-size:12px;margin-top:2px">${esc(p.place)} · ${esc(p.era)}</div>` : ""}
+    </div>
+    ${p.story.map((x) => `<p class="story-p">${esc(x)}</p>`).join("")}
+    <div class="card"><div class="t" style="font-weight:700;margin-bottom:8px">من دروس القصة</div>
+      ${p.lessons.map((l) => `<div class="lesson">• ${esc(l)}</div>`).join("")}</div>
+    <div class="card"><div class="t" style="font-weight:700;margin-bottom:6px">من القرآن</div>
+      <div class="s" style="color:var(--ink-2);font-size:13.5px;line-height:2">${p.refs.map((r) => esc(r)).join(" · ")}</div></div>
+    <div style="height:20px"></div>`;
+}
+
+/* ------------------------------ التحديثات ------------------------------ */
+async function updatesView() {
+  head("التحديثات", true);
+  const list = await load("updates");
+  S.seenUpdates = VN; save("seenUpdates");
+  view.innerHTML = `<div class="hint" style="margin-bottom:12px">كل نسخة جديدة تُسجَّل هنا: رقمها وتاريخها وما تغيّر فيها.</div>
+  ${list.map((u, i) => `<div class="card upd-item">
+    <div class="upd-top"><b>الإصدار ${esc(u.v)}</b><span>${esc(u.d)}</span>${i === 0 ? '<span class="newdot">جديد</span>' : ""}</div>
+    ${u.items.map((x) => `<div class="upd-li">• ${esc(x)}</div>`).join("")}
+  </div>`).join("")}`;
+}
+

@@ -269,3 +269,44 @@ body.night .tab{background:#16211D;border-color:#2A3A35;color:#B9C8C2}
 .log-item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px}
 .log-item .m{font-size:14px;color:var(--ink);overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
 .log-item .d{font-size:11.5px;color:var(--mut);margin-top:4px}
+
+/* ---------- المصحف المقلَّب + التفسير ---------- */
+.ptabs{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.ptab{padding:7px 16px;border-radius:10px;background:var(--mint);color:var(--green-d);font-weight:700;font-size:13.5px;border:1px solid transparent}
+.ptab.on{background:var(--green);color:#fff}
+.pfs{width:40px;height:34px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--green-d);font-weight:700;font-size:13px}
+.mushaf{background:#FFFDF6;border:1px solid #E7DCC2;border-radius:18px;padding:14px 16px 10px;box-shadow:0 2px 12px rgba(90,70,20,.06)}
+body.night .mushaf{background:#141C19;border-color:#26332E}
+.mushaf-head{display:flex;align-items:center;justify-content:space-between;color:#8A7A4E;font-size:12.5px;border-bottom:1px solid #EEE3C9;padding-bottom:8px;margin-bottom:10px}
+body.night .mushaf-head{color:#9BAE9F;border-color:#26332E}
+.mushaf-body{position:relative;font-family:'AmiriQuran',serif;text-align:justify;line-height:2.05;color:#1B2A24;min-height:54vh}
+body.night .mushaf-body{color:#E9F1EC}
+.mushaf-body .ayah{font-size:20px;transition:font-size .15s}
+.mushaf-body .num{display:inline-block;min-width:1.5em;text-align:center;font-family:'Cairo',sans-serif;font-size:.55em;color:#0B5C44;background:#EAF3EE;border-radius:50%;padding:1px 5px;margin:0 3px;vertical-align:middle}
+.mushaf-body .sur-head{font-family:'ArefRuqaa',serif;font-size:20px;color:#0B5C44;text-align:center;margin:14px 0 4px;border-top:1px solid #EEE3C9;padding-top:12px}
+.mushaf-body .bism{font-family:'AmiriQuran',serif;font-size:21px;text-align:center;color:#0B5C44;margin:6px 0 10px}
+.pgz{position:absolute;top:0;bottom:0;width:34%;z-index:3}
+.pgz.next{left:0}
+.pgz.prev{right:0}
+.mushaf-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #EEE3C9;padding-top:8px;margin-top:12px;color:#8A7A4E;font-size:12.5px}
+.mushaf-foot button{width:42px;height:34px;border-radius:10px;background:var(--mint);color:var(--green-d);font-size:20px;font-weight:700;line-height:1}
+.mushaf.tf{background:var(--card);border-color:var(--line)}
+.tf-item{border-bottom:1px dashed var(--line);padding:12px 0}
+.tf-item:last-child{border-bottom:0}
+.tf-ayah{font-family:'AmiriQuran',serif;font-size:21px;line-height:2.1;color:#123;margin-bottom:8px}
+body.night .tf-ayah{color:#E9F1EC}
+.tf-ref{display:block;font-family:'Cairo',sans-serif;font-size:11.5px;color:var(--mut);margin-top:4px}
+.tf-body{font-size:16px;line-height:1.95;color:var(--ink-2);background:var(--mint-2);border-radius:12px;padding:10px 12px}
+body.night .tf-body{color:#C7D6CF;background:#182420}
+/* ---------- قصص الأنبياء / التحديثات ---------- */
+.story-p{font-size:15.5px;line-height:2.05;color:var(--ink-2);margin:0 0 12px;text-align:justify}
+.lesson{font-size:14.5px;line-height:1.9;color:var(--ink-2);margin-bottom:6px}
+.pnum{font-family:'Cairo';font-size:12px;color:var(--mut);background:var(--mint);border-radius:50%;min-width:26px;height:26px;display:grid;place-items:center}
+.upd-item{padding:14px 16px}
+.upd-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.upd-top b{color:var(--green-d);font-size:15px}
+.upd-top span{color:var(--mut);font-size:12px}
+.upd-li{font-size:14px;line-height:1.9;color:var(--ink-2);margin-bottom:4px}
+.newdot{background:#12805E;color:#fff;font-size:10.5px;border-radius:8px;padding:2px 8px;font-weight:700}
+.dot{position:absolute;top:4px;left:4px;width:9px;height:9px;border-radius:50%;background:#12805E;box-shadow:0 0 0 2px #fff}
+.tile .art{position:relative}
