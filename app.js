@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.16";
+const VN = "2.17";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };

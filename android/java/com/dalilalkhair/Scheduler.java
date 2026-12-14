@@ -46,51 +46,34 @@ public class Scheduler {
         return sb.toString();
     }
 
-    /** يجدول كل صلوات اليوم والغد. */
+    /** يجدول كل صلوات اليوم والغد + التنبيه المسبق + منبّه إعادة الجدولة. */
     static void scheduleAll(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         JSONObject o = cfg(c);
         double lat = o.optDouble("lat", 30.5877), lon = o.optDouble("lon", 31.502);
         int method = o.optInt("method", 5);
-        Calendar base = Calendar.getInstance();
-        double tz = base.getTimeZone().getOffset(base.getTimeInMillis()) / 3600000.0;
-        long now = System.currentTimeMillis();
-        for (int d = 0; d < 2; d++) {
-            Calendar day = Calendar.getInstance();
-            day.add(Calendar.DAY_OF_YEAR, d);
-            int[] t = PrayerCalc.times(day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1, day.get(Calendar.DAY_OF_MONTH), lat, lon, tz, method);
-            if (t == null) continue;
-            for (int i = 0; i < 6; i++) {
-                if (i == 1) continue; // الشروق ليس أذانًا
-                Calendar at = (Calendar) day.clone();
-                at.set(Calendar.HOUR_OF_DAY, t[i] / 60);
-                at.set(Calendar.MINUTE, t[i] % 60);
-                at.set(Calendar.SECOND, 0);
-                at.set(Calendar.MILLISECOND, 0);
-                long ms = at.getTimeInMillis();
-                if (ms > now) {
-                    setExact(c, am, ms, REQ_BASE + d * 10 + i, PrayerCalc.NAMES[i], false);
-                    if (remind(c) && ms - 600000 > now) setExact(c, am, ms - 600000, REQ_BASE + 500 + d * 10 + i, PrayerCalc.NAMES[i], true);
-                }
-            }
+        java.util.List<Plan.Item> items = Plan.build(System.currentTimeMillis(), java.util.TimeZone.getDefault(),
+                lat, lon, method, remind(c), 0, 20);
+        for (Plan.Item it : items) {
+            setExact(c, am, it.at, it.req, it.prayer, it.reminder, it.action);
         }
-        // منبه احتياطي يومي لإعادة الجدولة
-        Calendar mid = Calendar.getInstance();
-        mid.add(Calendar.DAY_OF_YEAR, 1);
-        mid.set(Calendar.HOUR_OF_DAY, 0);
-        mid.set(Calendar.MINUTE, 20);
-        setExact(c, am, mid.getTimeInMillis(), 9999, "RESCHEDULE", false);
     }
 
-    private static void setExact(Context c, AlarmManager am, long ms, int req, String prayer, boolean reminder) {
+    private static void setExact(Context c, AlarmManager am, long ms, int req, String prayer,
+                                 boolean reminder, String action) {
         Intent i = new Intent(c, AdhanReceiver.class);
-        i.setAction(reminder ? "com.dalilalkhair.app.REMIND" : "com.dalilalkhair.app.ADHAN");
-        i.putExtra("prayer", prayer);
+        i.setAction(action);
+        if (prayer != null) i.putExtra("prayer", prayer);
         i.putExtra("reminder", reminder);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi = PendingIntent.getBroadcast(c, req, i, flags);
+        // منبّه إعادة الجدولة لا يحتاج دقة: يشتغل غير دقيق حتى لا يظهر كمنبّه في النظام
+        if (Plan.ACT_RESCHEDULE.equals(action)) {
+            try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi); } catch (Throwable ignored) {}
+            return;
+        }
         try {
             boolean exact = true;
             if (Build.VERSION.SDK_INT >= 31) {
@@ -114,15 +97,7 @@ public class Scheduler {
         return PendingIntent.getActivity(c, 42, i, flags);
     }
 
-    static String arabic(String key) {
-        if ("Fajr".equals(key)) return "الفجر";
-        if ("Dhuhr".equals(key)) return "الظهر";
-        if ("Asr".equals(key)) return "العصر";
-        if ("Maghrib".equals(key)) return "المغرب";
-        if ("Isha".equals(key)) return "العشاء";
-        if ("Sunrise".equals(key)) return "الشروق";
-        return key;
-    }
+    static String arabic(String key) { return PrayerCalc.arName(key); }
 
     static void notify(Context c, String title, String body, boolean fullScreen) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

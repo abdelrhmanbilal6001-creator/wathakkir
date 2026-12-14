@@ -86,4 +86,15 @@ public class PrayerCalc {
         int m = ((minutes % 1440) + 1440) % 1440;
         return String.format(java.util.Locale.US, "%02d:%02d", m / 60, m % 60);
     }
+
+    /** الاسم العربي للصلاة؛ وأي مفتاح غير معروف يرجع «الصلاة» بدل تكرار المفتاح في نص التنبيه. */
+    public static String arName(String key) {
+        if ("Fajr".equals(key)) return "الفجر";
+        if ("Sunrise".equals(key)) return "الشروق";
+        if ("Dhuhr".equals(key)) return "الظهر";
+        if ("Asr".equals(key)) return "العصر";
+        if ("Maghrib".equals(key)) return "المغرب";
+        if ("Isha".equals(key)) return "العشاء";
+        return "الصلاة";
+    }
 }

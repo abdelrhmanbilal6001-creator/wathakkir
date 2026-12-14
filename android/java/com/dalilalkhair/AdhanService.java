@@ -24,6 +24,9 @@ public class AdhanService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String prayer = intent != null ? intent.getStringExtra("prayer") : "الصلاة";
+        String key = intent != null ? intent.getStringExtra("key") : "Fajr";
+        if (prayer == null || prayer.length() == 0) prayer = "الصلاة";
+        if (key == null) key = "";
         String voice = intent != null ? intent.getStringExtra("voice") : "emadi";
         boolean test = intent != null && intent.getBooleanExtra("test", false);
 
@@ -46,7 +49,7 @@ public class AdhanService extends Service {
             startForeground(11, b.build());
         }
 
-        if (!test) Scheduler.notify(this, "حان الآن وقت صلاة " + prayer, "دليل الخير", true);
+        // إشعار الخدمة الأمامية أعلاه هو الإشعار الوحيد لكل أذان (كان قبل كده إشعار ثانٍ مكرر)
 
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
@@ -58,7 +61,7 @@ public class AdhanService extends Service {
         int raw = R.raw.adhan_emadi;
         String v = voice == null ? "emadi" : voice;
         if ("qatami".equals(v)) raw = R.raw.adhan_qatami;
-        if ("fajr".equals(v) || "Fajr".equals(prayer)) raw = R.raw.adhan_fajr;
+        if ("fajr".equals(v) || "Fajr".equals(key)) raw = R.raw.adhan_fajr;
 
         try {
             mp = MediaPlayer.create(this, raw);

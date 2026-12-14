@@ -14,13 +14,16 @@ public class AdhanReceiver extends BroadcastReceiver {
     private void handle(Context c, Intent intent) {
         String action = intent.getAction();
         String prayer = intent.getStringExtra("prayer");
-        if (prayer == null) prayer = "الصلاة";
 
-        if ("com.dalilalkhair.app.RESCHEDULE".equals(action)) {
+        // منبّه إعادة الجدولة: نتحقق من الـ action ومن الاسم معًا، لأن المنبهات القديمة
+        // (2.16 وما قبلها) محفوظة على الجهاز وبتوصل باسم "RESCHEDULE".
+        if (Plan.ACT_RESCHEDULE.equals(action) || "RESCHEDULE".equals(prayer)) {
             Scheduler.scheduleAll(c);
             return;
         }
-        boolean reminder = intent.getBooleanExtra("reminder", false) || "com.dalilalkhair.app.REMIND".equals(action);
+        if (prayer == null || prayer.length() == 0) prayer = "الصلاة";
+
+        boolean reminder = intent.getBooleanExtra("reminder", false) || Plan.ACT_REMIND.equals(action);
         String ar = Scheduler.arabic(prayer);
         if (reminder) {
             Scheduler.notify(c, "باقي عشر دقائق على صلاة " + ar, "استعد للصلاة — دليل الخير", false);
@@ -32,7 +35,8 @@ public class AdhanReceiver extends BroadcastReceiver {
             return;
         }
         Intent svc = new Intent(c, AdhanService.class);
-        svc.putExtra("prayer", prayer);
+        svc.putExtra("prayer", ar);
+        svc.putExtra("key", prayer);
         svc.putExtra("voice", Scheduler.voice(c));
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(svc);
