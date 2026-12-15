@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.18";
+const VN = "2.19";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -261,6 +261,8 @@ const ROUTES = [
   [/^\/library$/, () => libraryView(), "library"],
   [/^\/library\/([\w-]+)$/, (m) => bookView(m[1]), "library"],
   [/^\/adhkar$/, () => adhkarView(), "home"],
+  [/^\/adhkar\/me$/, () => adhkarMe("sabah"), "home"],
+  [/^\/adhkar\/me\/(sabah|masaa)$/, (m) => adhkarMe(m[1]), "home"],
   [/^\/adhkar\/(\d+)$/, (m) => adhkarItem(+m[1]), "home"],
   [/^\/tasbeeh$/, () => tasbeehView(), "home"],
   [/^\/tasbeeh\/([\w-]+)$/, (m) => tasbeehRun(m[1]), "home"],
@@ -868,15 +870,73 @@ function locate(force) {
 async function adhkarView() {
   head("الأذكار والأدعية", true);
   const list = await load("adhkar");
-  view.innerHTML = `<div class="search"><input id="as" placeholder="ادخل اسم الذكر" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></div><div id="alist"></div>`;
+  view.innerHTML = `<div class="mecards">
+      <a class="mecard" href="#/adhkar/me/sabah"><span class="ic">${ICON.sunrise}</span><span class="grow"><b>أذكار الصباح</b><small>من الفجر إلى الضحى · بالأجر والمصدر</small></span><span class="chev">${ICON.left}</span></a>
+      <a class="mecard" href="#/adhkar/me/masaa"><span class="ic">${ICON.sunset}</span><span class="grow"><b>أذكار المساء</b><small>من العصر إلى المغرب · بالأجر والمصدر</small></span><span class="chev">${ICON.left}</span></a>
+    </div>
+    <div class="search"><input id="as" placeholder="ادخل اسم الذكر" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></div><div id="alist"></div>`;
   const paint = (f) => {
     const nf = norm(f);
     $("#alist").innerHTML = list.filter((a) => !nf || norm(a.title).includes(nf)).map((a) => `
-      <a class="row" href="#/adhkar/${a.id}"><span class="grow"><span class="t">${esc(a.title)}</span></span><span class="chev">${ICON.left}</span></a>`).join("") || `<div class="empty">لا يوجد ذكر بهذا الاسم</div>`;
+      <a class="row" href="${a.id === 27 ? "#/adhkar/me" : "#/adhkar/" + a.id}"><span class="grow"><span class="t">${esc(a.title)}</span><span class="s">${a.id === 27 ? "قسمان: الصباح والمساء" : AR(a.items.length) + " ذكرًا"}</span></span><span class="chev">${ICON.left}</span></a>`).join("") || `<div class="empty">لا يوجد ذكر بهذا الاسم</div>`;
   };
   paint("");
   $("#as").oninput = (e) => paint(e.target.value);
 }
+
+/* -------------------- أذكار الصباح والمساء -------------------- */
+async function adhkarMe(which) {
+  const data = await load("adhkar_me");
+  const isMasaa = which === "masaa";
+  const list = data[isMasaa ? "evening" : "morning"];
+  const key = "me." + (isMasaa ? "masaa" : "sabah");
+  const today = todayStr();
+  let st = ls(key, null);
+  if (!st || st.d !== today) st = { d: today, c: {} };
+  lsSet(key, st);
+  head("أذكار الصباح والمساء", true);
+  const doneN = () => list.filter((it, i) => (st.c[i] || 0) >= it.c).length;
+  view.innerHTML = `
+  <div class="metabs">
+    <a class="metab ${isMasaa ? "" : "on"}" href="#/adhkar/me/sabah">أذكار الصباح</a>
+    <a class="metab ${isMasaa ? "on" : ""}" href="#/adhkar/me/masaa">أذكار المساء</a>
+  </div>
+  <div class="mebar"><span id="meProg">خلصت ${AR(doneN())} من ${AR(list.length)}</span><button id="meReset">تصفير عدّ اليوم</button></div>
+  <div class="hint" style="margin:0 0 12px">اضغط الدايرة بعد كل مرة. العدّ بيبدأ من جديد كل يوم.</div>
+  <div id="meList">${list.map((it, i) => {
+    const cur = Math.min(it.c, st.c[i] || 0);
+    const done = cur >= it.c;
+    return `<div class="me-card">
+      <div class="me-n">${AR(i + 1)}</div>
+      <div class="me-t">${esc(it.t)}</div>
+      ${it.f ? `<div class="me-f"><b>الأجر:</b> ${esc(it.f)}</div>` : ""}
+      ${it.s ? `<div class="me-s">المصدر: ${esc(it.s)}</div>` : ""}
+      <div class="me-cwrap">
+        <button class="me-c ${done ? "done" : ""}" data-tap="${i}">${done ? "✓ " : ""}${AR(cur)}/${AR(it.c)}</button>
+        ${it.c >= 10 ? `<button class="me-ten" data-ten="${i}">+١٠</button>` : ""}
+      </div>
+    </div>`;
+  }).join("")}</div>
+  <div style="height:20px"></div>`;
+  const paint = (i) => {
+    const it = list[i], cur = Math.min(it.c, st.c[i] || 0), done = cur >= it.c;
+    const b = $('[data-tap="' + i + '"]');
+    if (b) { b.textContent = (done ? "✓ " : "") + AR(cur) + "/" + AR(it.c); b.classList.toggle("done", done); }
+    const pr = $("#meProg"); if (pr) pr.textContent = "خلصت " + AR(doneN()) + " من " + AR(list.length);
+  };
+  const add = (i, n) => {
+    const it = list[i];
+    const before = st.c[i] || 0;
+    st.c[i] = Math.min(it.c, before + n);
+    lsSet(key, st); paint(i);
+    if (N && N.vibrate) try { N.vibrate(12); } catch (e) {}
+    if (st.c[i] >= it.c && before < it.c) toast("تم بحمد الله");
+  };
+  $$("[data-tap]").forEach((b) => (b.onclick = () => add(+b.dataset.tap, 1)));
+  $$("[data-ten]").forEach((b) => (b.onclick = () => add(+b.dataset.ten, 10)));
+  $("#meReset").onclick = () => { st = { d: today, c: {} }; lsSet(key, st); route(); toast("تم تصفير عدّ اليوم"); };
+}
+
 async function adhkarItem(id) {
   const list = await load("adhkar");
   const sec = list.find((a) => a.id === id);
