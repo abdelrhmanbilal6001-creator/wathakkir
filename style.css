@@ -357,3 +357,10 @@ body.night .mushaf.book:after{border-color:transparent transparent #26332E trans
 body.night .ayah-b{background:#16211D;border-color:#26332E;border-inline-start-color:#2E8C6B}
 body.night .ayah-b .ayah-t{color:#E9F1EC}
 body.night .psec-h{border-color:#26332E}
+
+/* ---------- 2.18: ورد يومي ---------- */
+.wbar{height:9px;border-radius:6px;background:var(--mint-2,#EAF3EE);overflow:hidden;margin:8px 0 2px}
+.wbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#12805E,#3FB98C);transition:width .25s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips .chip{display:inline-block;background:var(--mint-2);border:1px solid var(--line);color:var(--ink-2);border-radius:10px;padding:7px 12px;font-size:13px;margin:0}
+.chips .chip.on{background:var(--green);color:#fff;border-color:var(--green)}

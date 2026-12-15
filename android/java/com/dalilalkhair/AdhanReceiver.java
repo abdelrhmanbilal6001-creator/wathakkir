@@ -17,6 +17,10 @@ public class AdhanReceiver extends BroadcastReceiver {
 
         // منبّه إعادة الجدولة: نتحقق من الـ action ومن الاسم معًا، لأن المنبهات القديمة
         // (2.16 وما قبلها) محفوظة على الجهاز وبتوصل باسم "RESCHEDULE".
+        if (Plan.ACT_WARD.equals(action)) {
+            Scheduler.notify(c, "وِرد القرآن اليومي", "افتح دليل الخير واقرأ وردك", false);
+            return;
+        }
         if (Plan.ACT_RESCHEDULE.equals(action) || "RESCHEDULE".equals(prayer)) {
             Scheduler.scheduleAll(c);
             return;

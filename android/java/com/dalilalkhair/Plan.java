@@ -13,9 +13,11 @@ public class Plan {
     public static final String ACT_ADHAN = "com.dalilalkhair.app.ADHAN";
     public static final String ACT_REMIND = "com.dalilalkhair.app.REMIND";
     public static final String ACT_RESCHEDULE = "com.dalilalkhair.app.RESCHEDULE";
+    public static final String ACT_WARD = "com.dalilalkhair.app.WARD";
     public static final int REQ_BASE = 1000;
     public static final int REQ_REMIND = 1500;
     public static final int REQ_RESCHEDULE = 9999;
+    public static final int REQ_WARD = 2000;
     public static final long REMIND_AHEAD_MS = 10 * 60 * 1000L;
 
     public static final class Item {
@@ -42,6 +44,12 @@ public class Plan {
      */
     public static List<Item> build(long nowMs, TimeZone tz, double lat, double lon, int method,
                                    boolean remind, int resHour, int resMin) {
+        return build(nowMs, tz, lat, lon, method, remind, resHour, resMin, false, 20, 0);
+    }
+
+    public static List<Item> build(long nowMs, TimeZone tz, double lat, double lon, int method,
+                                   boolean remind, int resHour, int resMin,
+                                   boolean wardOn, int wardHour, int wardMin) {
         List<Item> out = new ArrayList<Item>();
         for (int d = 0; d < 2; d++) {
             Calendar day = Calendar.getInstance(tz);
@@ -66,6 +74,19 @@ public class Plan {
                     out.add(new Item(REQ_REMIND + d * 10 + i, ms - REMIND_AHEAD_MS,
                             PrayerCalc.NAMES[i], ACT_REMIND, true));
                 }
+            }
+        }
+        if (wardOn) {
+            for (int d = 0; d < 2; d++) {
+                Calendar w = Calendar.getInstance(tz);
+                w.setTimeInMillis(nowMs);
+                w.add(Calendar.DAY_OF_YEAR, d);
+                w.set(Calendar.HOUR_OF_DAY, wardHour);
+                w.set(Calendar.MINUTE, wardMin);
+                w.set(Calendar.SECOND, 0);
+                w.set(Calendar.MILLISECOND, 0);
+                long ms = w.getTimeInMillis();
+                if (ms > nowMs) out.add(new Item(REQ_WARD + d, ms, null, ACT_WARD, false));
             }
         }
         Calendar mid = Calendar.getInstance(tz);

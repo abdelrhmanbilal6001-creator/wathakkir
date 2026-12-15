@@ -53,8 +53,18 @@ public class Scheduler {
         JSONObject o = cfg(c);
         double lat = o.optDouble("lat", 30.5877), lon = o.optDouble("lon", 31.502);
         int method = o.optInt("method", 5);
+        boolean wardOn = o.optBoolean("wardOn", false);
+        String wardAt = o.optString("wardAt", "20:00");
+        int wardH = 20, wardM = 0;
+        try {
+            String[] hp = wardAt.split(":");
+            wardH = Integer.parseInt(hp[0].trim());
+            wardM = Integer.parseInt(hp[1].trim());
+        } catch (Throwable ignored) {}
+        if (wardH < 0 || wardH > 23) wardH = 20;
+        if (wardM < 0 || wardM > 59) wardM = 0;
         java.util.List<Plan.Item> items = Plan.build(System.currentTimeMillis(), java.util.TimeZone.getDefault(),
-                lat, lon, method, remind(c), 0, 20);
+                lat, lon, method, remind(c), 0, 20, wardOn, wardH, wardM);
         for (Plan.Item it : items) {
             setExact(c, am, it.at, it.req, it.prayer, it.reminder, it.action);
         }
@@ -70,7 +80,7 @@ public class Scheduler {
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi = PendingIntent.getBroadcast(c, req, i, flags);
         // منبّه إعادة الجدولة لا يحتاج دقة: يشتغل غير دقيق حتى لا يظهر كمنبّه في النظام
-        if (Plan.ACT_RESCHEDULE.equals(action)) {
+        if (Plan.ACT_RESCHEDULE.equals(action) || Plan.ACT_WARD.equals(action)) {
             try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi); } catch (Throwable ignored) {}
             return;
         }

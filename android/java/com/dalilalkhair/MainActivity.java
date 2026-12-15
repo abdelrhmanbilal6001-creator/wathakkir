@@ -279,6 +279,28 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void shareImage(String b64) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    File dir = ShareProvider.dir(MainActivity.this);
+                    File f = new File(dir, "ayah-" + System.currentTimeMillis() + ".png");
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+                    fo.write(bytes);
+                    fo.close();
+                    Uri uri = Uri.parse("content://" + ShareProvider.AUTH + "/" + f.getName());
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("image/png");
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "مشاركة الآية"));
+                } catch (Throwable t) {
+                    Toast.makeText(MainActivity.this, "تعذّر تجهيز الصورة", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void vibrate(int ms) {
             try { android.os.Vibrator v = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE); v.vibrate(ms); } catch (Throwable ignored) {}
         }

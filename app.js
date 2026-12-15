@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.17";
+const VN = "2.18";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -26,6 +26,8 @@ let S = {
   bookmarks: ls("bookmarks", []),
   tasbih: ls("tasbih", null),
   khatma: ls("khatma", { parts: {}, round: 1 }),
+  ward: ls("ward", { days: 60, start: "", done: {}, on: false, at: "20:00" }),
+  cont: ls("cont", true),
   font: ls("font", 0),
   adminCode: ls("adminCode", null),
   feedback: ls("feedback", []),
@@ -65,6 +67,111 @@ function share(text) {
   if (N && N.share) { try { N.share(text); return; } catch {} }
   if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
   navigator.clipboard?.writeText(text).then(() => toast("تم نسخ النص")).catch(() => toast("تعذّر النسخ"));
+}
+
+
+/* -------------------- مشاركة الآية كصورة + الورد + النسخ الاحتياطي -------------------- */
+function todayStr() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function wrapText(x, text, maxW) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = []; let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+async function ayahPng(sn, a) {
+  const q = await load("quran");
+  const s = q[sn - 1], ay = s.ayahs[a - 1];
+  const txt = String(ay.t).replace(/^\ufeff/, "").trim();
+  try { await document.fonts.load("40px AmiriQuran"); await document.fonts.load("600 28px Cairo"); await document.fonts.load("28px ArefRuqaa"); } catch (e) {}
+  const W = 1080, H = 1350;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#0A3A2C"); g.addColorStop(.5, "#10553F"); g.addColorStop(1, "#072B24");
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "rgba(233,245,238,.26)"; x.lineWidth = 2.5; x.strokeRect(46, 46, W - 92, H - 92);
+  x.strokeStyle = "rgba(233,245,238,.14)"; x.lineWidth = 1.2; x.strokeRect(64, 64, W - 128, H - 128);
+  x.textAlign = "center"; x.direction = "rtl";
+  x.fillStyle = "rgba(233,245,238,.6)"; x.font = "28px ArefRuqaa";
+  x.fillText("دليل الخير", W / 2, 130);
+  const maxW = W - 200;
+  let size = 48, lines = [];
+  for (;;) {
+    x.font = size + "px AmiriQuran";
+    lines = wrapText(x, txt, maxW);
+    if (lines.length * size * 1.95 <= H - 560 || size <= 24) break;
+    size -= 2;
+  }
+  const lh = size * 1.95, blockH = lines.length * lh;
+  let y = (H - blockH) / 2 + lh * 0.32 + 26;
+  x.fillStyle = "#F6FBF8"; x.font = size + "px AmiriQuran";
+  for (const l of lines) { x.fillText(l, W / 2, y); y += lh; }
+  const label = "سورة " + s.name.replace(/^سورة\s*/, "") + " · الآية " + AR(a);
+  x.font = "600 26px Cairo";
+  const bw = x.measureText(label).width + 64, bh = 62, bx = (W - bw) / 2, by = H - 296;
+  x.fillStyle = "rgba(233,245,238,.12)"; roundRect(x, bx, by, bw, bh, 31); x.fill();
+  x.strokeStyle = "rgba(233,245,238,.3)"; x.lineWidth = 1.4; roundRect(x, bx, by, bw, bh, 31); x.stroke();
+  x.fillStyle = "#DFF3E8"; x.fillText(label, W / 2, by + 41);
+  x.fillStyle = "rgba(233,245,238,.3)"; x.fillRect(W / 2 - 40, H - 214, 80, 2);
+  x.font = "22px Cairo"; x.fillStyle = "rgba(233,245,238,.55)";
+  x.fillText("قرآن كريم — من تطبيق دليل الخير", W / 2, H - 166);
+  return c.toDataURL("image/png");
+}
+async function shareAyahSheet(sn, a) {
+  openSheet("مشاركة الآية", `<div class="hint" style="margin:0">جارٍ تجهيز الصورة...</div>`);
+  let url = "";
+  try { url = await ayahPng(sn, a); } catch (e) { openSheet("مشاركة الآية", `<div class="empty">تعذّر تجهيز الصورة</div>`); return; }
+  openSheet("مشاركة الآية", `<img src="${url}" alt="آية" style="width:100%;border-radius:16px;display:block" />
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn" id="shGo" style="flex:1">${ICON.share} مشاركة</button>
+      <button class="btn ghost" id="shCopy" style="flex:1">نسخ النص</button>
+    </div>`);
+  $("#shGo").onclick = () => {
+    const b64 = url.split(",")[1];
+    if (N && N.shareImage) { try { N.shareImage(b64); toast("اختار التطبيق اللي هتبعت عليه"); closeSheet(); return; } catch (e) {} }
+    const a2 = document.createElement("a"); a2.href = url; a2.download = "ayah.png"; a2.click();
+  };
+  $("#shCopy").onclick = async () => {
+    const q = await load("quran"); const s = q[sn - 1]; const ay = s.ayahs[a - 1];
+    const t = String(ay.t).replace(/^\ufeff/, "").trim();
+    try { await navigator.clipboard.writeText(t + "\n\n(سورة " + s.name.replace(/^سورة\s*/, "") + ": " + AR(a) + ")"); toast("تم نسخ الآية"); } catch (e) { toast("تعذّر النسخ"); }
+  };
+}
+function wardInfo() {
+  const w = S.ward || {};
+  const days = w.days || 60;
+  const start = w.start || todayStr();
+  const ppd = 604 / days;
+  const d0 = new Date(start + "T00:00:00");
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const idx = Math.floor((now.getTime() - d0.getTime()) / 86400000);
+  const doneDays = Object.keys(w.done || {}).filter((k) => w.done[k]).length;
+  if (idx < 0) return { days, ppd, idx, from: 1, to: Math.max(1, Math.floor(ppd)), pages: Math.max(1, Math.floor(ppd)), doneDays, finished: false };
+  if (idx >= days) return { days, ppd, idx, from: 0, to: 0, pages: 0, doneDays, finished: true };
+  const from = Math.floor(idx * ppd) + 1;
+  const to = Math.min(604, Math.floor((idx + 1) * ppd));
+  return { days, ppd, idx, from, to, pages: to - from + 1, doneDays, finished: false };
+}
+function exportBackup() {
+  const data = { app: "dalil-alkhair", v: 1, t: Date.now(), bookmarks: S.bookmarks, lastPage: S.lastPage, lastRead: S.lastRead, khatma: S.khatma, ward: S.ward };
+  return "DK1." + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+}
+function importBackup(str) {
+  const t = String(str || "").trim().replace(/\s+/g, "");
+  if (!t.startsWith("DK1.")) throw new Error("bad");
+  const d = JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));
+  if (d.app !== "dalil-alkhair") throw new Error("bad");
+  if (Array.isArray(d.bookmarks)) { S.bookmarks = d.bookmarks; save("bookmarks"); }
+  if (typeof d.lastPage === "number") { S.lastPage = d.lastPage; save("lastPage"); }
+  if (d.lastRead) { S.lastRead = d.lastRead; save("lastRead"); }
+  if (d.khatma) { S.khatma = d.khatma; save("khatma"); }
+  if (d.ward) { S.ward = d.ward; save("ward"); }
+  return d;
 }
 
 /* ------------------------------ data ------------------------------ */
@@ -233,7 +340,7 @@ function currentPrayer(data) {
 function syncNative() {
   if (!N || !N.setConfig) return;
   const p = place();
-  try { N.setConfig(JSON.stringify({ lat: p.lat, lon: p.lon, method: 5, on: !!S.adhan.on, voice: S.adhan.voice, fajr: S.adhan.fajr !== false, remind: !!S.adhan.remind, place: p.name || "" })); } catch (e) { console.warn(e); }
+  try { N.setConfig(JSON.stringify({ lat: p.lat, lon: p.lon, method: 5, on: !!S.adhan.on, voice: S.adhan.voice, fajr: S.adhan.fajr !== false, remind: !!S.adhan.remind, place: p.name || "", wardOn: !!(S.ward && S.ward.on), wardAt: (S.ward && S.ward.at) || "20:00" })); } catch (e) { console.warn(e); }
 }
 
 /* ------------------------------ home ------------------------------ */
@@ -369,6 +476,7 @@ async function readerView(sn) {
   const bm = S.bookmarks.find((b) => b.s === sn);
   const rec = S.player.rid;
   view.innerHTML = `
+  <div class="hint" style="margin:0 0 10px">اضغط على أي آية لمشاركتها كصورة</div>
   <div class="reader">
     ${sn !== 1 && sn !== 9 ? `<div class="bism">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>` : ""}
     ${s.ayahs.map((a) => `<span class="ayah" data-a="${a.n}" id="a${a.n}">${esc(a.t)}<span class="num">${AR(a.n)}</span> </span>`).join(" ")}
@@ -385,6 +493,7 @@ async function readerView(sn) {
   navMark("reader");
   const applyFont = () => { $$(".ayah").forEach((e) => (e.style.fontSize = 24 + readerFont * 3 + "px")); };
   applyFont();
+  $$(".reader .ayah").forEach((e) => (e.onclick = () => shareAyahSheet(sn, +e.dataset.a)));
   $("#rbA").onclick = () => { readerFont = Math.min(6, readerFont + 1); S.font = readerFont; save("font"); applyFont(); };
   $("#rbS").onclick = () => { readerFont = Math.max(-3, readerFont - 1); S.font = readerFont; save("font"); applyFont(); };
   $("#rbPlay").onclick = () => { location.hash = `#/player/${rec}/${sn}`; };
@@ -572,6 +681,23 @@ async function reciterView(rid) {
 const A = new Audio();
 A.preload = "metadata";
 let cur = { rid: null, s: null, repeat: 0, loading: false };
+let sleepAt = 0, sleepSurah = false, sleepIv = null;
+function setSleep(v) {
+  clearInterval(sleepIv); sleepIv = null; sleepAt = 0; sleepSurah = false;
+  const lbl = $("#sleepLbl");
+  if (v === "0") { if (lbl) lbl.textContent = ""; toast("تم إلغاء مؤقت النوم"); return; }
+  if (v === "surah") { sleepSurah = true; if (lbl) lbl.textContent = "هيتوقف بعد نهاية السورة"; toast("هيتوقف بعد نهاية السورة"); return; }
+  const min = parseInt(v, 10) || 30;
+  sleepAt = Date.now() + min * 60000;
+  const tick = () => {
+    const left = Math.round((sleepAt - Date.now()) / 1000);
+    const e = $("#sleepLbl");
+    if (e) e.textContent = left > 0 ? "مؤقت النوم: باقي " + fmtClock(left) : "";
+    if (left <= 0) { try { A.pause(); } catch (err) {} clearInterval(sleepIv); sleepIv = null; sleepAt = 0; if (e) e.textContent = ""; toast("تم إيقاف التشغيل بمؤقت النوم"); }
+  };
+  sleepIv = setInterval(tick, 1000); tick();
+  toast("مؤقت النوم: " + AR(min) + " دقيقة");
+}
 async function playerView(rid, sn) {
   const q = await load("index");
   const rec = await load("reciters");
@@ -601,7 +727,12 @@ async function playerView(rid, sn) {
       <button id="cNext" class="sml" aria-label="التالي">${ICON.next}</button>
       <button id="cVol" aria-label="الصوت">${ICON.vol}</button>
     </div>
-    <div style="margin-top:18px">
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="btn ghost" id="cCont" style="flex:1">${S.cont === false ? "تشغيل متواصل: متوقف" : "تشغيل متواصل: مفعّل"}</button>
+      <button class="btn ghost" id="cSleep" style="flex:1">${ICON.clock} مؤقت النوم</button>
+    </div>
+    <div class="hint" id="sleepLbl"></div>
+    <div style="margin-top:10px">
       <button class="btn ghost" id="cDl">${ICON.dl} ${downloaded ? "التلاوة محمّلة" : "تحميل هذه السورة"}</button>
     </div>
     <div class="hint">${downloaded ? "تعمل بدون إنترنت" : "تحتاج إنترنت للاستماع، أو حمّلها لتسمعها بدون اتصال"}</div>
@@ -617,6 +748,8 @@ async function playerView(rid, sn) {
   };
   A.onended = () => {
     if (cur.repeat === 1) { A.currentTime = 0; play(); return; }
+    if (sleepSurah) { sleepSurah = false; const l = $("#sleepLbl"); if (l) l.textContent = ""; toast("انتهت السورة، اتوقف التشغيل"); return; }
+    if (S.cont === false) { paintPlay(); return; }
     nextSurah(1);
   };
   const paintPlay = () => { const b = $("#cPlay"); if (b) b.innerHTML = A.paused ? ICON.play : ICON.pause; };
@@ -629,6 +762,15 @@ async function playerView(rid, sn) {
   $("#cNext").onclick = () => nextSurah(1);
   $("#cRep").onclick = () => { cur.repeat = cur.repeat === 1 ? 0 : 1; $("#cRep").classList.toggle("on", !!cur.repeat); toast(cur.repeat ? "تكرار السورة" : "التكرار متوقف"); };
   $("#cVol").onclick = () => { A.muted = !A.muted; $("#cVol").innerHTML = A.muted ? ICON.mute : ICON.vol; };
+  $("#cCont").onclick = () => { S.cont = S.cont === false; save("cont"); $("#cCont").textContent = S.cont === false ? "تشغيل متواصل: متوقف" : "تشغيل متواصل: مفعّل"; toast(S.cont === false ? "هيقف بعد كل سورة" : "هيكمّل للسورة اللي بعدها"); };
+  $("#cSleep").onclick = () => {
+    openSheet("مؤقت النوم", `<div class="list">
+      ${[[15, "١٥ دقيقة"], [30, "٣٠ دقيقة"], [45, "٤٥ دقيقة"], [60, "ساعة"]].map(([m, l]) => `<button class="row" data-m="${m}"><span class="grow"><span class="t">${l}</span></span><span class="chev">${ICON.clock}</span></button>`).join("")}
+      <button class="row" data-m="surah"><span class="grow"><span class="t">بعد نهاية السورة</span></span><span class="chev">${ICON.next}</span></button>
+      <button class="row" data-m="0"><span class="grow"><span class="t">إلغاء المؤقت</span></span></button>
+    </div>`);
+    $$("#sheetBody [data-m]").forEach((b) => (b.onclick = () => { setSleep(b.dataset.m); closeSheet(); }));
+  };
   $("#cDl").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "جارٍ التحميل..."; const ok = await downloadOne(rid, sn); b.disabled = false; if (ok) { toast("تم التحميل"); route(); } else { b.textContent = "فشل التحميل"; } };
   play();
 }
@@ -639,7 +781,7 @@ function nextSurah(dir) {
   location.hash = `#/player/${cur.rid}/${s}`;
 }
 function stopAudio() { A.pause(); }
-window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#/player")) stopAudio(); });
+window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#/player")) { stopAudio(); clearInterval(sleepIv); sleepIv = null; sleepAt = 0; sleepSurah = false; } });
 
 /* ------------------------------ prayer view ------------------------------ */
 const CITIES = [["الزقازيق، الشرقية", 30.5877, 31.502], ["القاهرة", 30.0444, 31.2357], ["الجيزة", 30.0131, 31.2089], ["الإسكندرية", 31.2001, 29.9187], ["المنصورة", 31.0409, 31.3785], ["طنطا", 30.7865, 31.0004], ["بنها", 30.466, 31.1848], ["دمنهور", 31.0341, 30.4682], ["كفر الشيخ", 31.1107, 30.9388], ["الفيوم", 29.3084, 30.8428], ["بني سويف", 29.0661, 31.0994], ["المنيا", 28.1099, 30.7503], ["أسيوط", 27.1809, 31.1837], ["سوهاج", 26.5569, 31.6948], ["قنا", 26.1551, 32.716], ["الأقصر", 25.6872, 32.6396], ["أسوان", 24.0889, 32.8998], ["بورسعيد", 31.2653, 32.3019], ["السويس", 29.9668, 32.5498], ["الإسماعيلية", 30.5965, 32.2715], ["دمياط", 31.4165, 31.8133], ["الغردقة", 27.2579, 33.8116], ["مكة المكرمة", 21.3891, 39.8579], ["المدينة المنورة", 24.4686, 39.6142], ["الرياض", 24.7136, 46.6753], ["جدة", 21.4858, 39.1925], ["دبي", 25.2048, 55.2708], ["الكويت", 29.3759, 47.9774], ["الدوحة", 25.2854, 51.531], ["عمّان", 31.9454, 35.9284], ["بغداد", 33.3152, 44.3661], ["إسطنبول", 41.0082, 28.9784], ["لندن", 51.5072, -0.1276]];
@@ -918,7 +1060,8 @@ function khatmaView() {
     </div>
   </div>
   <div class="khatma-grid">${Array.from({ length: 30 }, (_, i) => `<button data-j="${i + 1}" class="${k.parts && k.parts[i + 1] ? "done" : ""}">${AR(i + 1)}</button>`).join("")}</div>
-  <div class="hint">اضغط على الجزء بعد قراءته ليُسجَّل لك.</div>`;
+  <div class="hint">اضغط على الجزء بعد قراءته ليُسجَّل لك.</div>
+  ${wardCardHtml()}`;
   $$(".khatma-grid button").forEach((b) => (b.onclick = () => {
     const j = b.dataset.j;
     S.khatma.parts = S.khatma.parts || {};
@@ -929,6 +1072,62 @@ function khatmaView() {
   }));
   $("#kShare").onclick = () => share(`أنا في ختمة القرآن الكريم: أتممت ${AR(done)} من ${AR(30)} جزءًا.\nشاركني الأجر من تطبيق دليل الخير.`);
   $("#kReset").onclick = () => { S.khatma = { parts: {}, round: (S.khatma.round || 1) + 1 }; save("khatma"); toast("بدأت ختمة جديدة"); route(); };
+  wardBind();
+}
+
+
+const WARD_TIMES = (() => { const a = []; for (let h = 4; h <= 23; h++) { a.push(String(h).padStart(2, "0") + ":00"); a.push(String(h).padStart(2, "0") + ":30"); } return a; })();
+function arTime(hhmm) {
+  const p = String(hhmm || "20:00").split(":");
+  const h = parseInt(p[0], 10) || 0, m = parseInt(p[1], 10) || 0;
+  const suf = h < 12 ? "صباحًا" : h < 18 ? "عصرًا" : "مساءً";
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  return AR(h12) + ":" + String(m).padStart(2, "0") + " " + suf;
+}
+function wardCardHtml() {
+  const w = S.ward || {};
+  const info = wardInfo();
+  const doneToday = !!(w.done || {})[todayStr()];
+  const pct = Math.round((Math.min(info.idx + (doneToday ? 1 : 0), info.days) / info.days) * 100);
+  return `<div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <div class="t" style="font-weight:700">وِردي اليومي</div>
+      <div style="font-size:13px;color:var(--green);font-weight:700">${AR(Math.max(0, pct))}%</div>
+    </div>
+    <div class="wbar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>
+    ${info.finished
+      ? `<div class="s" style="color:var(--mut);font-size:13px;margin-top:8px">خلصت خطة ${AR(info.days)} يوم. ابدأ خطة جديدة من تحت.</div>`
+      : `<div style="font-size:14.5px;color:var(--ink-2);line-height:1.9;margin-top:8px">ورد اليوم ${AR(info.idx + 1)} من ${AR(info.days)}: من صفحة <b>${AR(info.from)}</b> إلى صفحة <b>${AR(info.to)}</b> (${AR(info.pages)} صفحة)</div>`}
+    <div style="display:flex;gap:10px;margin-top:12px">
+      ${info.finished ? "" : `<button class="btn" id="wRead" style="flex:1">${ICON.mushaf} اقرأ وردي</button>`}
+      ${info.finished ? "" : `<button class="btn ghost" id="wDone" style="flex:1">${doneToday ? "تم اليوم ✓" : "خلصت وردي"}</button>`}
+    </div>
+    <div class="row" style="box-shadow:none;border:0;padding:12px 0 0"><span class="grow"><span class="t">تذكير بالورد</span><span class="s">${w.on ? "كل يوم الساعة " + arTime(w.at) : "متوقف"}</span></span><button class="switch ${w.on ? "on" : ""}" id="wOn"><i></i></button></div>
+    <div style="display:flex;gap:10px;margin-top:10px;align-items:center">
+      <span class="s" style="color:var(--mut);font-size:13px">ميعاد التذكير</span>
+      <select id="wAt" style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:13.5px">
+        ${WARD_TIMES.map((t) => `<option value="${t}" ${t === (w.at || "20:00") ? "selected" : ""}>${arTime(t)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="s" style="color:var(--mut);font-size:12.5px;margin-top:12px">خطة الختم: اختر عدد الأيام</div>
+    <div class="chips">${[30, 60, 90, 180, 365].map((d) => `<button class="chip ${info.days === d ? "on" : ""}" data-d="${d}">${AR(d)} يوم</button>`).join("")}</div>
+  </div>`;
+}
+function wardBind() {
+  const w = S.ward = S.ward || { days: 60, start: todayStr(), done: {}, on: false, at: "20:00" };
+  const info = wardInfo();
+  const rd = $("#wRead"); if (rd) rd.onclick = () => { location.hash = "#/quran/p/" + info.from; };
+  const dn = $("#wDone"); if (dn) dn.onclick = () => {
+    w.done = w.done || {};
+    const k = todayStr();
+    if (w.done[k]) delete w.done[k]; else w.done[k] = 1;
+    save("ward"); toast(w.done[k] ? "تم تسجيل ورد اليوم" : "اتشال تسجيل اليوم"); route();
+  };
+  const on = $("#wOn"); if (on) on.onclick = () => { w.on = !w.on; if (!w.start) w.start = todayStr(); save("ward"); syncNative(); route(); };
+  const at = $("#wAt"); if (at) at.onchange = () => { w.at = at.value || "20:00"; save("ward"); syncNative(); toast("ميعاد التذكير: " + arTime(w.at)); route(); };
+  $$(".chips .chip").forEach((b) => (b.onclick = () => {
+    w.days = +b.dataset.d; w.start = todayStr(); w.done = {}; save("ward"); syncNative(); toast("خطة جديدة: " + AR(w.days) + " يوم"); route();
+  }));
 }
 
 /* ------------------------------ library ------------------------------ */
@@ -1041,11 +1240,23 @@ function menuView() {
   <a class="row" href="#/dev"><span class="grow"><span class="t">عن المطورين</span></span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/contact"><span class="grow"><span class="t">تواصل معنا</span></span><span class="chev">${ICON.left}</span></a>
   <button class="row" id="mShare"><span class="grow"><span class="t">شارك تؤجر</span><span class="s">شارك رابط التطبيق مع من تحب</span></span><span class="chev">${ICON.share}</span></button>
+  <button class="row" id="mBackup"><span class="grow"><span class="t">نسخة احتياطية للعلامات</span><span class="s">صدّر علاماتك وآخر صفحة وخطة وردك</span></span><span class="chev">${ICON.share}</span></button>
+  <button class="row" id="mRestore"><span class="grow"><span class="t">استرجاع نسخة</span><span class="s">الصق النص في جهاز جديد</span></span><span class="chev">${ICON.dl}</span></button>
   <a class="row" href="#/feedback"><span class="grow"><span class="t">تقييم التطبيق</span><span class="s">اكتب رأيك وإضافاتك وأرسلها</span></span><span class="chev">${ICON.left}</span></a>
   <a class="row" href="#/admin"><span class="grow"><span class="t">المشرف</span><span class="s">الرسائل والتقييمات الواردة</span></span><span class="chev">${ICON.admin}</span></a>
   <div class="hint">دليل الخير — الإصدار ${VN}</div>
   <div id="updBox"></div>`;
   $("#mNight").onclick = () => { S.night = !S.night; save("night"); applyNight(); route(); };
+  $("#mBackup").onclick = () => share("نسخة دليل الخير (احتفظ بها):\n" + exportBackup());
+  $("#mRestore").onclick = () => {
+    openSheet("استرجاع نسخة", `<div class="hint" style="margin:0 0 10px">الصق النص اللي طلع من «نسخة احتياطية للعلامات».</div>
+      <textarea id="rsTxt" rows="5" placeholder="DK1...." style="width:100%;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink);font-family:inherit;font-size:12px"></textarea>
+      <button class="btn" id="rsGo" style="margin-top:10px">استرجاع</button>`);
+    $("#rsGo").onclick = () => {
+      try { const d = importBackup($("#rsTxt").value); closeSheet(); toast("تم الاسترجاع"); route(); }
+      catch (e) { toast("النص غير صحيح"); }
+    };
+  };
   $("#mShare").onclick = () => share(`تطبيق دليل الخير: المصحف والأذكار ومواقيت الصلاة والقبلة والمكتبة الإسلامية في تطبيق واحد.\n${appUrl}`);
   fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((v) => {
     if (v && +v.code > APP_VER) $("#updBox").innerHTML = `<a class="btn" href="${esc(v.url)}">يتوفر تحديث جديد (${esc(v.name)}) — حمّل الآن</a>`;
