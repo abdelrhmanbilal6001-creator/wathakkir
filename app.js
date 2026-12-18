@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.23";
+const VN = "2.24";
 const NT = "https://ntfy.sh/dalilalkhair-99bc15d079acf06d936f55408e12";
 // رمز المشرف متثبت في النسخة (SHA-256) — مفيش شاشة تعيين ولا إعادة تعيين لأي حد
 const ADMIN_HASH = "408006d9a0f924d347a32397a0e2635b3388a53d4610179f6b9b30dd728d5a2d";
@@ -380,7 +380,6 @@ async function ayahOfDay() {
 
 async function homeView() {
   head("دليل الخير", false, false);
-  setTimeout(() => bindAdminLongPress(), 30);
   const [names, t] = await Promise.all([load("names").catch(() => []), getTimes()]);
   const np = nextPrayer(t);
   const ay = await ayahOfDay().catch(() => null);
@@ -439,6 +438,7 @@ async function homeView() {
   $("#bell").onclick = () => notifSheet();
   $("#qsearch").onclick = () => searchSheet();
   syncNative();
+  setTimeout(() => bindAdminLongPress(), 30);
   setTimeout(updateCard, 60);
 }
 
@@ -550,16 +550,15 @@ function bindAdminLongPress() {
   const el = document.getElementById("hhLogo");
   if (!el || el.dataset.lp) return;
   el.dataset.lp = "1";
-  let t = null;
-  const stop = () => { if (t) { clearTimeout(t); t = null; } };
-  const start = () => {
-    stop();
-    t = setTimeout(() => {
-      t = null;
-      try { if (N && N.vibrate) N.vibrate(35); } catch (e) {}
-      location.hash = "#/admin";
-    }, 5000);
+  let t = null, taps = [];
+  const open = () => {
+    taps = [];
+    if (t) { clearTimeout(t); t = null; }
+    try { if (N && N.vibrate) N.vibrate(35); } catch (e) {}
+    if (location.hash !== "#/admin") location.hash = "#/admin"; else route();
   };
+  const stop = () => { if (t) { clearTimeout(t); t = null; } };
+  const start = () => { stop(); t = setTimeout(open, 5000); };
   el.addEventListener("touchstart", start, { passive: true });
   el.addEventListener("touchend", stop);
   el.addEventListener("touchcancel", stop);
@@ -567,6 +566,13 @@ function bindAdminLongPress() {
   el.addEventListener("mousedown", start);
   el.addEventListener("mouseup", stop);
   el.addEventListener("mouseleave", stop);
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("button,a,input,textarea,select")) return;
+    const now = Date.now();
+    taps = taps.filter((x) => now - x < 2500);
+    taps.push(now);
+    if (taps.length >= 5) open();
+  });
 }
 
 function openSheet(title, html) {
