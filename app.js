@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.22";
+const VN = "2.23";
 const NT = "https://ntfy.sh/dalilalkhair-99bc15d079acf06d936f55408e12";
 // رمز المشرف متثبت في النسخة (SHA-256) — مفيش شاشة تعيين ولا إعادة تعيين لأي حد
 const ADMIN_HASH = "408006d9a0f924d347a32397a0e2635b3388a53d4610179f6b9b30dd728d5a2d";
