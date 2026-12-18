@@ -84,8 +84,28 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
-                try { CrashLog.write(MainActivity.this, Thread.currentThread(), new RuntimeException("WebView renderer gone")); } catch (Throwable ignored) {}
-                try { showFatal("توقف محرّك العرض. أعد فتح التطبيق.", null); } catch (Throwable ignored) {}
+                // محرّك العرض مات (غالبًا ضغط ذاكرة). لا نرمي استثناء ولا نعرض شاشة انهيار:
+                // نتخلص من الويب فيو الميت ونعيد بناء التطبيق.
+                try { CrashLog.note(MainActivity.this, "RENDERER_GONE didCrash=" + (d != null && d.didCrash())); } catch (Throwable ignored) {}
+                try {
+                    if (web != null) {
+                        web.loadUrl("about:blank");
+                        android.view.ViewGroup parent = (android.view.ViewGroup) web.getParent();
+                        if (parent != null) parent.removeView(web);
+                        web.destroy();
+                    }
+                } catch (Throwable ignored) {}
+                web = null;
+                // حماية من حلقة إعادة تشغيل: ٣ مرات في ١٠ دقايق = وقف بدل ما يفضل يلف
+                if (rendererBumps() >= 3) {
+                    try { showFatal("محرّك العرض تعب على الجهاز ده. اقفل التطبيق وافتحه تاني.", null); } catch (Throwable ignored) {}
+                    return true;
+                }
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                    public void run() {
+                        try { recreate(); } catch (Throwable t) { try { finish(); } catch (Throwable ignored) {} }
+                    }
+                }, 250);
                 return true;
             }
         });
@@ -220,6 +240,49 @@ public class MainActivity extends Activity {
     public boolean onKeyDown(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_BACK && web != null && web.canGoBack()) { web.goBack(); return true; }
         return super.onKeyDown(code, e);
+    }
+
+    private int rendererBumps() {
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("dalil", MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            long at = sp.getLong("rg_at", 0);
+            int n = sp.getInt("rg_n", 0);
+            if (now - at > 10 * 60 * 1000L) n = 0;
+            n++;
+            sp.edit().putLong("rg_at", now).putInt("rg_n", n).apply();
+            return n;
+        } catch (Throwable t) { return 0; }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        try {
+            if (web == null) return;
+            if (level >= TRIM_MEMORY_RUNNING_CRITICAL) { web.clearCache(false); web.freeMemory(); }
+            else if (level >= TRIM_MEMORY_RUNNING_LOW) { web.freeMemory(); }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        try { if (web != null) { web.freeMemory(); web.clearCache(false); } } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            if (web != null) {
+                web.loadUrl("about:blank");
+                web.clearHistory();
+                web.removeAllViews();
+                web.destroy();
+                web = null;
+            }
+        } catch (Throwable ignored) {}
+        super.onDestroy();
     }
 
     class Bridge {

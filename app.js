@@ -8,7 +8,7 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.19";
+const VN = "2.20";
 const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
@@ -278,11 +278,21 @@ const ROUTES = [
   [/^\/feedback$/, () => feedbackView(), "menu"],
   [/^\/admin$/, () => adminView(), "menu"],
 ];
+function freeHeavy(hash) {
+  try {
+    if (!/tafsir/.test(hash || "")) {
+      tafData = null;
+      delete cache.tafsir;
+    }
+    if (window.__bookRelease) { try { window.__bookRelease(); } catch (e) {} window.__bookRelease = null; }
+  } catch (e) {}
+}
 function route() {
   clearInterval(window.__tick);
   if (window.__qiblaOff) { try { window.__qiblaOff(); } catch {} window.__qiblaOff = null; }
   window.onscroll = null;
   const h = (location.hash || "#/").slice(1).split("?")[0];
+  freeHeavy(h);
   for (const [re, fn, nav] of ROUTES) {
     const m = h.match(re);
     if (m) { navMark(nav); try { fn(m); } catch (e) { view.innerHTML = `<div class="empty">حدث خطأ في العرض</div>`; console.error(e); } scrollTop(); return; }
@@ -1258,12 +1268,14 @@ async function bookView(id) {
       };
       return;
     }
-    const j = await bookGet(b);
+    let j = await bookGet(b);
     let items = [];
     if (b.local) items = j.map((h) => ({ n: h.n, t: h.t, g: (h.f || "").slice(0, 260) }));
     else if (b.alt) items = (j.hadiths || []).map((h) => ({ n: h.idInBook || h.id, t: h.arabic, g: "" }));
     else items = (j.hadiths || []).map((h) => ({ n: h.hadithnumber || h.arabicnumber, t: h.text, g: (h.grades || []).map((g) => g.grade).join(" · ") }));
     items = items.filter((h) => h.t && String(h.t).trim());
+    j = null; // نحرّر المصفوفة الخام (كتب كبيرة زي المسند بتاخد ذاكرة ضخمة)
+    window.__bookRelease = () => { items = null; };
     paint(items);
   } catch (e) { view.innerHTML = `<div class="empty">تعذّر فتح الكتاب، حاول مرة أخرى</div>`; }
 }

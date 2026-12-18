@@ -10,8 +10,8 @@ JAVAC="${JAVAC:-javac}"
 KEYSTORE="${KEYSTORE:-keystore.jks}"
 KS_PASS="${KS_PASS:?set KS_PASS}"
 OUT="${OUT:-dalil-alkhair.apk}"
-VERSION_CODE=24
-VERSION_NAME=2.19
+VERSION_CODE=25
+VERSION_NAME=2.20
 
 rm -rf build
 mkdir -p build/gen build/classes build/dex build/res
