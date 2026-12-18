@@ -8,8 +8,10 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.21";
+const VN = "2.22";
 const NT = "https://ntfy.sh/dalilalkhair-99bc15d079acf06d936f55408e12";
+// رمز المشرف متثبت في النسخة (SHA-256) — مفيش شاشة تعيين ولا إعادة تعيين لأي حد
+const ADMIN_HASH = "408006d9a0f924d347a32397a0e2635b3388a53d4610179f6b9b30dd728d5a2d";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
 
@@ -1565,16 +1567,10 @@ function adminLocked(title, msg, label, fn) {
 }
 async function adminView() {
   try { head("المشرف", true); } catch {}
-  let code = null;
-  try { code = (typeof S.adminCode === "string" && S.adminCode.length >= 32) ? S.adminCode : null; } catch { code = null; }
-  if (!code) {
-    adminLocked("خانة المشرف مقفولة", "لم يُعيَّن كود للمشرف على هذا الجهاز بعد.", "تعيين كود المشرف", () => { try { adminSetup(); } catch { location.hash = "#/"; } });
-    return;
-  }
   let sess = null;
   try { sess = sessionStorage.getItem("dk.admin"); } catch { sess = null; }
   if (sess !== "1") {
-    adminLocked("خانة المشرف مقفولة", "أدخل كود المشرف للدخول.", "إدخال الكود", () => { try { adminLogin(); } catch { location.hash = "#/"; } });
+    adminLocked("خانة المشرف مقفولة", "أدخل رمز المشرف للدخول.", "إدخال الرمز", () => { try { adminLogin(); } catch { location.hash = "#/"; } });
     return;
   }
   try { await adminInbox(); }
@@ -1582,23 +1578,7 @@ async function adminView() {
     try { adminLocked("خانة المشرف مقفولة", "حدث خطأ غير متوقع.", "إعادة المحاولة", () => { try { sessionStorage.removeItem("dk.admin"); } catch {} location.hash = "#/"; route(); }); } catch {}
   }
 }
-function adminSetup() {
-  view.innerHTML = `<div class="card">
-    <div class="t" style="font-weight:700;margin-bottom:4px">إنشاء رمز المشرف</div>
-    <div class="s" style="color:var(--mut);font-size:13px;margin-bottom:12px">تُفتح مرة واحدة على هذا الجهاز. اختر رمزًا سريًا واحفظه — لا توجد طريقة لإعادة تعيينه بعد الحفظ.</div>
-    <label class="field"><input id="ac1" type="password" inputmode="numeric" placeholder="رمز من ٤ أرقام على الأقل" /></label>
-    <label class="field"><input id="ac2" type="password" inputmode="numeric" placeholder="أعد كتابة الرمز" /></label>
-    <button class="btn" id="acSave">حفظ الرمز</button>
-  </div>`;
-  $("#acSave").onclick = async () => {
-    const a = $("#ac1").value.trim(), b = $("#ac2").value.trim();
-    if (a.length < 4) { toast("الرمز قصير جدًا"); return; }
-    if (a !== b) { toast("الرمزان غير متطابقين"); return; }
-    S.adminCode = await hash(a); save("adminCode");
-    sessionStorage.setItem("dk.admin", "1");
-    toast("تم إنشاء الرمز"); route();
-  };
-}
+
 function adminLogin() {
   view.innerHTML = `<div class="card" style="text-align:center">
     <div class="t" style="font-weight:700;margin-bottom:10px">خانة المشرف</div>
@@ -1611,7 +1591,7 @@ function adminLogin() {
     try { fails = parseInt(sessionStorage.getItem("dk.fails") || "0", 10) || 0; until = parseInt(sessionStorage.getItem("dk.failsUntil") || "0", 10) || 0; } catch {}
     if (until && Date.now() < until) { toast("محاولات كثيرة، انتظر قليلًا"); return; }
     let ok = false;
-    try { ok = (await hash(v)) === S.adminCode; } catch { ok = false; }
+    try { ok = (await hash(v)) === ADMIN_HASH; } catch { ok = false; }
     if (ok) { try { sessionStorage.setItem("dk.admin", "1"); sessionStorage.removeItem("dk.fails"); sessionStorage.removeItem("dk.failsUntil"); } catch {} route(); return; }
     fails++;
     try {
