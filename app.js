@@ -380,7 +380,6 @@ async function ayahOfDay() {
 
 async function homeView() {
   head("دليل الخير", false, false);
-  setTimeout(updateCard, 60);
   setTimeout(() => bindAdminLongPress(), 30);
   const [names, t] = await Promise.all([load("names").catch(() => []), getTimes()]);
   const np = nextPrayer(t);
@@ -440,6 +439,7 @@ async function homeView() {
   $("#bell").onclick = () => notifSheet();
   $("#qsearch").onclick = () => searchSheet();
   syncNative();
+  setTimeout(updateCard, 60);
 }
 
 /* ------------------------------ mushaf list ------------------------------ */
@@ -1356,7 +1356,7 @@ function menuView() {
     };
   };
   $("#mShare").onclick = () => share(`تطبيق دليل الخير: المصحف والأذكار ومواقيت الصلاة والقبلة والمكتبة الإسلامية في تطبيق واحد.\n${appUrl}`);
-  fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((v) => {
+  fetch(VURL + "?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((v) => {
     if (v && +v.code > APP_VER) $("#updBox").innerHTML = `<a class="btn" href="${esc(v.url)}">يتوفر تحديث جديد (${esc(v.name)}) — حمّل الآن</a>`;
   }).catch(() => {});
 }
@@ -1492,14 +1492,18 @@ async function updateCard() {
   const box2 = $("#updBox");
   if (!box2) return;
   if (!j || !j.code || !j.url || !(parseInt(j.code, 10) > APP_VER)) return;
+  const forced = !!j.force;
   updDone = true;
-  sessionStorage.setItem("dk.updShown", "1");
-  box2.className = "card upd";
-  box2.innerHTML = `<div class="upd-h"><b>تحديث جديد متاح</b><button class="upd-x" id="updX" aria-label="إغلاق">✕</button></div>
-    <div class="upd-s">الإصدار ${esc(j.name || j.code)} جاهز. حدّث التطبيق لتحصل على آخر الإضافات والإصلاحات.</div>
+  if (!forced) sessionStorage.setItem("dk.updShown", "1");
+  const ttl = esc(j.title || "تحديث جديد متاح");
+  const msg = j.msg ? esc(j.msg) : `الإصدار ${esc(j.name || j.code)} جاهز. حدّث التطبيق لتحصل على آخر الإضافات والإصلاحات.`;
+  box2.className = "card upd" + (forced ? " upd-force" : "");
+  box2.innerHTML = `<div class="upd-h"><b>${ttl}</b>${forced ? "" : `<button class="upd-x" id="updX" aria-label="إغلاق">✕</button>`}</div>
+    <div class="upd-s">${msg}</div>
     <button class="btn" id="updGo">تحديث الآن</button>
     <div class="upd-n">سيفتح المتصفح لتحميل النسخة الجديدة، ثم وافق على التثبيت فوق النسخة الحالية.</div>`;
-  $("#updX").onclick = () => { box2.remove(); };
+  const x = $("#updX");
+  if (x) x.onclick = () => { box2.remove(); };
   $("#updGo").onclick = () => {
     const u = j.url;
     if (N && N.openUrl) { try { N.openUrl(u); return; } catch {} }

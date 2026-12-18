@@ -82,13 +82,17 @@ svg{display:block}
 
 /* cards */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:12px}
-.upd{border:1.5px solid var(--green);background:linear-gradient(180deg,#EAF6F1,#E2F1EA);padding:14px 16px}
+.upd{border:1.5px solid var(--green);background:linear-gradient(180deg,#EAF6F1,#E2F1EA);padding:14px 16px;margin-top:10px}
 .upd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:6px}
 .upd-h b{color:var(--green-d);font-size:15px}
 .upd-x{color:var(--mut);font-size:17px;line-height:1;padding:2px 6px}
 .upd-s{color:var(--ink-2);font-size:13px;margin-bottom:10px}
 .upd-n{color:var(--mut);font-size:11.5px;margin-top:8px;text-align:center}
 body.night .upd{background:#16281F;border-color:#2E6B54}
+.upd-force{border-width:2.5px;border-color:#C2410C;background:linear-gradient(180deg,#FFF3E8,#FFE8D6)}
+.upd-force .upd-h b{color:#9A3412;font-size:16.5px}
+body.night .upd-force{background:#2A1A12;border-color:#C2410C}
+body.night .upd-force .upd-h b{color:#F0A868}
 .ayah-card{background:linear-gradient(180deg,#EDF6F2,#E7F0EC);border:1px solid #DCEAE4;border-radius:20px;padding:16px}
 .ayah-card .ac-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .ayah-card .ac-top b{color:var(--green-d);font-size:14.5px}
