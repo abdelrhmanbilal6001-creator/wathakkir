@@ -8,8 +8,8 @@ const AR = (n) => String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const N = window.DalilNative || null;
 const APP_VER = (N && N.version) ? (parseInt(N.version(), 10) || 20) : 20;
-const VN = "2.20";
-const NT = "https://ntfy.sh/dalilalkhair-inbox-k7m2q";
+const VN = "2.21";
+const NT = "https://ntfy.sh/dalilalkhair-99bc15d079acf06d936f55408e12";
 const VURL = "https://abdelrhmanbilal6001-creator.github.io/wathakkir/version.json";
 const DEFAULT_CITY = { name: "الزقازيق، الشرقية", lat: 30.5877, lon: 31.502 };
 
@@ -379,6 +379,7 @@ async function ayahOfDay() {
 async function homeView() {
   head("دليل الخير", false, false);
   setTimeout(updateCard, 60);
+  setTimeout(() => bindAdminLongPress(), 30);
   const [names, t] = await Promise.all([load("names").catch(() => []), getTimes()]);
   const np = nextPrayer(t);
   const ay = await ayahOfDay().catch(() => null);
@@ -390,11 +391,11 @@ async function homeView() {
     ["tafsir", "المصحف المفسر", "#/quran/p/" + (S.lastPage || 1) + "/tafsir"],
     ["qibla", "القبلة", "#/qibla"], ["tasbeeh", "السبحة", "#/tasbeeh"], ["ruqyah", "الرقية", "#/ruqyah"],
     ["khatma", "الختمة", "#/khatma"], ["prayer", "الصلاة", "#/prayer"], ["library", "المكتبة", "#/library"],
-    ["prophets", "قصص الأنبياء", "#/prophets"], ["updates", "التحديثات", "#/updates"], ["admin", "المشرف", "#/admin"],
+    ["prophets", "قصص الأنبياء", "#/prophets"], ["updates", "التحديثات", "#/updates"],
   ];
   view.innerHTML = `
   <div id="updBox"></div>
-  <div class="hh">
+  <div class="hh" id="hhLogo">
     <div class="txt">
       <div class="hi">مرحبًا بعودتك</div>
       <div class="sub">اكتشف روعة الإسلام معنا !</div>
@@ -542,6 +543,30 @@ async function bookmarkGo() {
 }
 
 /* ------------------------------ search / notifications sheets ------------------------------ */
+/* الدخول لخانة المشرف: ضغطة طويلة ٥ ثواني على عنوان الرئيسية فقط */
+function bindAdminLongPress() {
+  const el = document.getElementById("hhLogo");
+  if (!el || el.dataset.lp) return;
+  el.dataset.lp = "1";
+  let t = null;
+  const stop = () => { if (t) { clearTimeout(t); t = null; } };
+  const start = () => {
+    stop();
+    t = setTimeout(() => {
+      t = null;
+      try { if (N && N.vibrate) N.vibrate(35); } catch (e) {}
+      location.hash = "#/admin";
+    }, 5000);
+  };
+  el.addEventListener("touchstart", start, { passive: true });
+  el.addEventListener("touchend", stop);
+  el.addEventListener("touchcancel", stop);
+  el.addEventListener("touchmove", stop, { passive: true });
+  el.addEventListener("mousedown", start);
+  el.addEventListener("mouseup", stop);
+  el.addEventListener("mouseleave", stop);
+}
+
 function openSheet(title, html) {
   $("#sheetBody").innerHTML = `<h3>${title}</h3>${html}`;
   $("#sheetWrap").hidden = false;
@@ -1315,7 +1340,6 @@ function menuView() {
   <button class="row" id="mBackup"><span class="grow"><span class="t">نسخة احتياطية للعلامات</span><span class="s">صدّر علاماتك وآخر صفحة وخطة وردك</span></span><span class="chev">${ICON.share}</span></button>
   <button class="row" id="mRestore"><span class="grow"><span class="t">استرجاع نسخة</span><span class="s">الصق النص في جهاز جديد</span></span><span class="chev">${ICON.dl}</span></button>
   <a class="row" href="#/feedback"><span class="grow"><span class="t">تقييم التطبيق</span><span class="s">اكتب رأيك وإضافاتك وأرسلها</span></span><span class="chev">${ICON.left}</span></a>
-  <a class="row" href="#/admin"><span class="grow"><span class="t">المشرف</span><span class="s">الرسائل والتقييمات الواردة</span></span><span class="chev">${ICON.admin}</span></a>
   <div class="hint">دليل الخير — الإصدار ${VN}</div>
   <div id="updBox"></div>`;
   $("#mNight").onclick = () => { S.night = !S.night; save("night"); applyNight(); route(); };
@@ -1561,7 +1585,7 @@ async function adminView() {
 function adminSetup() {
   view.innerHTML = `<div class="card">
     <div class="t" style="font-weight:700;margin-bottom:4px">إنشاء رمز المشرف</div>
-    <div class="s" style="color:var(--mut);font-size:13px;margin-bottom:12px">هذه الخانة لك وحدك. أنشئ رمزًا سريًا حتى لا يفتحها غيرك على هذا الجهاز.</div>
+    <div class="s" style="color:var(--mut);font-size:13px;margin-bottom:12px">تُفتح مرة واحدة على هذا الجهاز. اختر رمزًا سريًا واحفظه — لا توجد طريقة لإعادة تعيينه بعد الحفظ.</div>
     <label class="field"><input id="ac1" type="password" inputmode="numeric" placeholder="رمز من ٤ أرقام على الأقل" /></label>
     <label class="field"><input id="ac2" type="password" inputmode="numeric" placeholder="أعد كتابة الرمز" /></label>
     <button class="btn" id="acSave">حفظ الرمز</button>
@@ -1580,7 +1604,6 @@ function adminLogin() {
     <div class="t" style="font-weight:700;margin-bottom:10px">خانة المشرف</div>
     <label class="field"><input id="acIn" type="password" inputmode="numeric" placeholder="أدخل رمز المشرف" /></label>
     <button class="btn" id="acGo">دخول</button>
-    <button class="btn ghost" id="acForget" style="margin-top:10px">نسيت الرمز؟ (إعادة تعيين)</button>
   </div>`;
   $("#acGo").onclick = async () => {
     const v = $("#acIn").value.trim();
@@ -1597,7 +1620,6 @@ function adminLogin() {
       else toast("رمز غير صحيح");
     } catch { toast("رمز غير صحيح"); }
   };
-  $("#acForget").onclick = () => { S.adminCode = null; save("adminCode"); toast("أعد إنشاء الرمز"); route(); };
 }
 async function adminInbox() {
   view.innerHTML = `<div id="regBox"><div class="card" style="text-align:center"><div class="hint">جارٍ جلب عدد المسجلين...</div></div></div><div id="inboxBox"><div class="hint">جارٍ جلب الرسائل...</div></div>`;
@@ -1619,16 +1641,9 @@ async function adminInbox() {
   </div>
   ${msgs.length ? msgs.map((m) => `<div class="log-item"><div class="m">${esc(m.text)}</div><div class="d">${new Date(m.t * 1000).toLocaleString("ar-EG-u-ca-gregory")}</div></div>`).join("") : `<div class="empty">لا توجد رسائل جديدة الآن</div>`}
   ${S.feedback.length ? `<div class="sec-row"><h2>رسائل هذا الجهاز</h2></div>` + S.feedback.map((f) => `<div class="log-item"><div class="m">${esc(f.text)}</div><div class="d">${esc(f.when)}${f.sent ? " · أُرسلت" : " · لم تُرسل"}</div></div>`).join("") : ""}
-  <button class="btn ghost" id="adReset" style="margin-top:10px">إعادة تعيين كود المشرف</button>
   <button class="btn ghost" id="adOut" style="margin-top:8px">خروج من المشرف</button>`;
   $("#adRef").onclick = () => route();
   $("#adOut").onclick = () => { sessionStorage.removeItem("dk.admin"); toast("تم الخروج"); location.hash = "#/menu"; };
-  let resetArmed = false;
-  $("#adReset").onclick = () => {
-    if (!resetArmed) { resetArmed = true; $("#adReset").textContent = "اضغط مرة أخرى للتأكيد (سيُمسح الكود)"; return; }
-    S.adminCode = null; save("adminCode"); sessionStorage.removeItem("dk.admin");
-    toast("تم مسح الكود، اكتب كودًا جديدًا"); location.hash = "#/admin"; route();
-  };
 }
 
 /* ------------------------------ auto download banner ------------------------------ */
