@@ -550,15 +550,29 @@ function bindAdminLongPress() {
   const el = document.getElementById("hhLogo");
   if (!el || el.dataset.lp) return;
   el.dataset.lp = "1";
-  let t = null, taps = [];
+  let t = null, taps = [], bar = null;
   const open = () => {
     taps = [];
-    if (t) { clearTimeout(t); t = null; }
+    stop();
     try { if (N && N.vibrate) N.vibrate(35); } catch (e) {}
     if (location.hash !== "#/admin") location.hash = "#/admin"; else route();
   };
-  const stop = () => { if (t) { clearTimeout(t); t = null; } };
-  const start = () => { stop(); t = setTimeout(open, 5000); };
+  const stop = () => {
+    if (t) { clearTimeout(t); t = null; }
+    if (bar) { bar.remove(); bar = null; }
+    el.classList.remove("lp-on");
+  };
+  const start = () => {
+    stop();
+    el.classList.add("lp-on");
+    bar = document.createElement("div");
+    bar.className = "lp-bar";
+    bar.innerHTML = "<i></i>";
+    el.appendChild(bar);
+    void bar.offsetWidth;
+    bar.classList.add("on");
+    t = setTimeout(open, 3000);
+  };
   el.addEventListener("touchstart", start, { passive: true });
   el.addEventListener("touchend", stop);
   el.addEventListener("touchcancel", stop);

@@ -397,3 +397,8 @@ body.night .me-f{background:#16211D;border-color:#26332E;color:#CFE5DB}
 body.night .metabs{background:#16211D}
 body.night .metab{color:#CFE5DB}
 body.night .metab.on{background:var(--green);color:#fff}
+.hh{position:relative}
+.lp-on .txt{opacity:.6;transition:opacity .2s}
+.lp-bar{position:absolute;left:2px;right:2px;bottom:-4px;height:3px;border-radius:3px;background:rgba(18,128,94,.18);overflow:hidden}
+.lp-bar i{display:block;height:100%;width:0;background:var(--green-d);border-radius:3px;transition:width 3s linear}
+.lp-bar.on i{width:100%}
